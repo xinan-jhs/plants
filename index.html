@@ -62,12 +62,15 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pad{position:absolute;left:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:3px}
 .pad button{border:0;border-radius:12px;background:rgba(255,253,243,.92);color:#14322a;font-size:20px;box-shadow:0 2px 0 rgba(0,0,0,.18);touch-action:none}
 .pad .u{grid-area:1/2}.pad .l{grid-area:2/1}.pad .r{grid-area:2/3}.pad .d{grid-area:3/2}
-.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#14322a;color:#fff;border-radius:24px;padding:6px 6px 6px 16px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 180px);font-size:15px}
-.toast.on{display:flex}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:center;gap:8px;z-index:4;background:#14322a;color:#fff;border-radius:24px;padding:6px 6px 6px 16px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 180px);font-size:15px}
+.toast.on{display:flex}.toast span{flex:1;min-width:0}.toast button{flex:none}
+.x{min-width:32px!important;min-height:32px!important;padding:0!important;border-radius:50%!important;border:0;background:rgba(255,255,255,.18)!important;color:#fff!important;font-size:15px;line-height:1;flex:none;cursor:pointer}
 .toast button{min-height:40px;border:0;border-radius:20px;padding:0 14px;background:var(--acc);color:#14322a;white-space:nowrap}
-.msg{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:rgba(20,50,42,.92);color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;max-width:calc(100% - 24px);display:none}
-.msg.on{display:block}
-.season{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(255,253,243,.94);color:#14322a;border-radius:18px;padding:4px 8px 6px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.15);max-width:min(420px,calc(100% - 250px))}
+.msg{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:4;background:rgba(20,50,42,.94);color:#fff;border-radius:12px;padding:6px 6px 6px 14px;font-size:14px;line-height:1.45;width:max-content;max-width:min(360px,calc(100% - 24px));display:none;align-items:center;gap:8px}
+.msg.on{display:flex}.msg span{flex:1;min-width:0}
+.mapcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.season{display:flex;align-items:center;gap:10px;background:var(--card,#fffdf3);border:2px solid var(--line,#cfe3da);color:#14322a;border-radius:16px;padding:6px 10px}
+.season #bloom{flex:1;min-width:0;text-align:left}
 .mrow{display:flex;align-items:center;justify-content:center;gap:6px}
 .mrow b{font-family:Huninn,sans-serif;font-size:20px;font-weight:400;min-width:4.5em}
 .mrow button{min-width:44px;min-height:36px;border:0;border-radius:18px;background:#f2b705;color:#14322a}
@@ -78,15 +81,18 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .edp.on{display:flex}.edp .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2b705;border:2px solid #14322a;vertical-align:-2px;margin:0 2px}
 .edb{display:flex;flex-wrap:wrap;gap:8px}.edb button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid #b9d6cc;background:#fff}.edb .main{background:#f2b705;border-color:#f2b705}
 .edp textarea{height:70px;font:12px/1.4 monospace;border-radius:8px;border:1px solid #b9d6cc;padding:6px}
-.mapbox.editing .pad,.mapbox.editing .toast,.mapbox.editing .season{display:none}
+.mapbox.editing .pad,.mapbox.editing .toast{display:none}
 .fairy{position:absolute;left:0;top:0;height:48px;width:auto;pointer-events:none;z-index:3;transform-origin:50% 60%;filter:drop-shadow(0 0 2px #fffbe0) drop-shadow(0 0 6px rgba(255,236,150,.9)) drop-shadow(0 0 12px rgba(255,220,120,.6));will-change:transform}
 .fshadow{position:absolute;left:0;top:0;width:12px;height:4px;border-radius:50%;background:rgba(0,0,0,.22);pointer-events:none;z-index:2;will-change:transform}
 .mapbox.editing .fairy,.mapbox.editing .fshadow{display:none}
-@media(max-width:700px){.season{top:60px;max-width:calc(100% - 20px)}.pop{top:130px}}
+@media(max-width:700px){.pop{top:62px}.toast{left:10px;right:10px;bottom:130px;transform:none;max-width:none;font-size:14px}}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.mapbox{height:68vh}}
-@media(max-width:600px){.pad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:2px;opacity:.82}.pad button{font-size:15px;border-radius:10px}.hud button{min-height:36px;min-width:36px;padding:0 10px;font-size:14px}.br{gap:4px}.season{padding:2px 6px 3px;border-radius:14px}.mrow{gap:4px}.mrow b{font-size:16px;min-width:3.6em}.mrow button{min-width:36px;min-height:30px}#bloom{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}.toast{max-width:calc(100% - 20px);bottom:150px}}
+@media(max-width:600px){.pad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:2px;opacity:.82}.pad button{font-size:15px;border-radius:10px}.hud button{min-height:36px;min-width:36px;padding:0 10px;font-size:14px}.br{gap:4px}.season{padding:2px 6px 3px;border-radius:14px}.mrow{gap:4px}.mrow b{font-size:16px;min-width:3.6em}.mrow button{min-width:36px;min-height:30px}#bloom{font-size:12.5px}.toast{max-width:calc(100% - 20px);bottom:150px}}
+#edBtn[hidden]{display:none}
 </style>
 <main class="wrap">
+  <div class="mapcol">
+  <div class="season"><div class="mrow"><button id="mPrev" aria-label="上個月">◀</button><b id="mon">十二月</b><button id="mNext" aria-label="下個月">▶</button></div><div id="bloom"></div></div>
   <div class="mapbox" id="box">
     <svg id="map" role="application" aria-label="溪南國中等角校園地圖：拖曳移動、滾輪或雙指縮放，點樹看介紹，點地面讓小探險家走過去"></svg>
     <div class="fshadow" id="fshadow"></div>
@@ -95,19 +101,19 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
       <button id="zAll">全校</button><button id="zPlant">植物區</button>
     </div>
     <div class="hud tr"><button id="loc" aria-pressed="false">我的位置</button></div>
-    <div class="season"><div class="mrow"><button id="mPrev" aria-label="上個月">◀</button><b id="mon">十二月</b><button id="mNext" aria-label="下個月">▶</button></div><div id="bloom"></div></div>
     <div class="pop" id="pop" role="status"></div>
     <div class="hud br"><button id="edBtn" aria-pressed="false" aria-label="調整地圖" title="調整地圖">✏️</button><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button></div>
     <div class="pad" aria-label="移動小探險家">
       <button class="u" data-d="u" aria-label="往上走">▲</button><button class="l" data-d="l" aria-label="往左走">◀</button><button class="r" data-d="r" aria-label="往右走">▶</button><button class="d" data-d="d" aria-label="往下走">▼</button>
     </div>
-    <div class="toast" id="toast" aria-live="polite"><span id="toastT"></span><button id="toastB">看看這棵</button></div>
-    <div class="msg" id="msg" role="status"></div>
+    <div class="toast" id="toast" aria-live="polite"><span id="toastT"></span><button id="toastB">看看這棵</button><button id="toastX" class="x" aria-label="關閉提示">✕</button></div>
+    <div class="msg" id="msg" role="status"><span id="msgT"></span><button id="msgX" class="x" aria-label="關閉提示">✕</button></div>
     <div class="edp" id="edp" role="dialog" aria-label="調整地圖">
       <div><b>調整模式</b>：拖曳<span class="dot"></span>黃點改校園邊界；點邊上的「＋」加一個點；點兩下黃點刪掉它。圖釘、最大的榕樹、地名也都可以直接拖。拖空白處移動地圖。</div>
       <div class="edb"><button id="edDone" class="main">完成，複製座標</button><button id="edReset">全部還原</button><button id="edCancel">取消</button></div>
       <textarea id="edOut" readonly hidden aria-label="座標資料"></textarea>
     </div>
+  </div>
   </div>
 
 <style>
@@ -509,6 +515,7 @@ function checkNear(){
   else t.classList.remove("on");
 }
 $("toastB").onclick=()=>nearId&&open(nearId);
+$("toastX").onclick=()=>$("toast").classList.remove("on");
 follow();
 requestAnimationFrame(tick);
 
@@ -543,7 +550,8 @@ function fairyTick(n,moving){
 
 /* ---- 我的位置（GPS） ---- */
 let gpsOn=false,watch=null;
-const msg=t=>{const m=$("msg");m.textContent=t;m.classList.add("on");clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove("on"),6000)};
+const msg=(t,ms)=>{const m=$("msg");$("msgT").textContent=t;m.classList.add("on");clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove("on"),ms||Math.max(3500,t.length*160))};
+$("msgX").onclick=()=>{clearTimeout(msg.t);$("msg").classList.remove("on")};
 function gpsOff(){if(!gpsOn)return;gpsOn=false;$("loc").setAttribute("aria-pressed","false");if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;$("gpsg").innerHTML=""}
 $("loc").onclick=()=>{
   if(gpsOn){gpsOff();return}
@@ -662,6 +670,7 @@ function drawEdit(){const g=$("edit");if(!editing){g.innerHTML="";return}
   g.innerHTML=h}
 function setEdit(on){editing=on;$("edBtn").setAttribute("aria-pressed",on);$("edp").classList.toggle("on",on);$("box").classList.toggle("editing",on);$("edOut").hidden=true;if(on){gpsOff();route=[];held.clear()}drawEdit()}
 $("edBtn").onclick=()=>setEdit(!editing);
+if(!/[?&#]edit\b/.test(location.search+location.hash))$("edBtn").hidden=true;
 const snapshot=()=>({campus:CAMPUS.map(p=>p.map(Math.round)),ban:BAN.map(Math.round),lm:LM.map(([n,x,y])=>[n,Math.round(x),Math.round(y)]),pins:Object.fromEntries(P.map(p=>[p.id,pr(p.x,p.y).map(Math.round)]).filter(([id,q])=>q[0]!==P0[id][0]||q[1]!==P0[id][1]))});
 let before=null;
 $("edBtn").addEventListener("click",()=>{if(editing)before=JSON.stringify(snapshot())});

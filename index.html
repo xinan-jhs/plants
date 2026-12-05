@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>溪南國中校園植物地圖</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap">
+<style>
+/* VOICE: 親切、好玩，像學校發給新生的探險手冊
+   IDEA: 一座浮在湖水上的等角「校園小島」，可以拖曳、縮放、帶著小學生角色走過去找樹
+   PICTURE: 可操作的等角小島地圖佔滿首屏，祥の植物仙子跟著小探險家飄著帶路，植物卡裡是校園實拍照片
+   COLOUR and TYPE: 湖水藍底、草地綠島、阿勃勒黃當強調色；Huninn 圓體標題＋思源黑體內文
+   LAYOUT: 上方小標題，地圖大塊在左，祥の植物仙子＋植物卡在右；窄螢幕依序往下排 */
+:root{color-scheme:light dark;--bg:light-dark(#cfe9f1,#10303a);--ink:light-dark(#14322a,#e7f3ee);--soft:light-dark(#4b6a60,#a9c6bc);--card:light-dark(#ffffff,#183e48);--line:light-dark(#b9d6cc,#2c5a63);--acc:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;padding:18px max(3vw,14px) 6px;max-width:1500px;margin:auto}
+.top h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+.top p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.cards{display:flex;align-items:center;gap:10px;font-size:15px}
+.cards b{font-family:Huninn,sans-serif;font-size:26px}
+.credit{position:absolute;top:2px;right:max(3vw,14px);margin:0;font-size:12px;color:var(--soft)}
+.draft{max-width:1500px;margin:4px auto 0;padding:0 max(3vw,14px);font-size:13px;color:var(--soft)}
+</style>
+<header class="top">
+  <div>
+    <h1>溪南國中校園植物地圖</h1>
+    <p>帶著小探險家走遍校園：找樹、聽故事、跟樹聊天、寫信給樹，切換月份看校園四季，收集植物卡和徽章。</p>
+  </div>
+  <div class="cards" aria-live="polite">植物卡 <b id="cnt">0</b>/23　徽章 <b id="bcnt">0</b>/13 <button class="btn main" id="bookBtn">我的圖鑑</button></div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:16px;max-width:1500px;margin:10px auto 0;padding:0 max(3vw,14px) 24px}
+.mapbox{position:relative;background:radial-gradient(120% 90% at 50% 40%,light-dark(#d7eef5,#16414d),light-dark(#a9d6e5,#0b2730));border-radius:20px;overflow:hidden;height:min(72vh,680px);min-height:380px;user-select:none;-webkit-user-select:none}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}
+#map .tree{cursor:pointer}
+#map .tree.sel .tag circle{fill:var(--acc);stroke:#14322a}
+#map .tree.got .tag circle{fill:#2f7d3a}
+#map .tree.got .tag text{fill:#fff}
+#map .tree:hover .tag circle{fill:var(--acc)}
+#map .lbl{font:700 13px "Noto Sans TC",sans-serif;fill:#14322a;paint-order:stroke;stroke:#fffdf3;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+#map .tag text{font:700 13px "Noto Sans TC",sans-serif;fill:#14322a;pointer-events:none}
+#map .near .tag circle{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{r:15px}}
+.hud{position:absolute;display:flex;gap:6px}
+.hud button{min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:0;background:#fffdf3;color:#14322a;box-shadow:0 2px 0 rgba(0,0,0,.18);font-size:15px}
+.hud button[aria-pressed=true]{background:var(--acc)}
+.tl{left:10px;top:10px}.tr{right:10px;top:10px}.br{right:10px;bottom:10px;flex-direction:column}
+.pad{position:absolute;left:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:3px}
+.pad button{border:0;border-radius:12px;background:rgba(255,253,243,.92);color:#14322a;font-size:20px;box-shadow:0 2px 0 rgba(0,0,0,.18);touch-action:none}
+.pad .u{grid-area:1/2}.pad .l{grid-area:2/1}.pad .r{grid-area:2/3}.pad .d{grid-area:3/2}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#14322a;color:#fff;border-radius:24px;padding:6px 6px 6px 16px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 180px);font-size:15px}
+.toast.on{display:flex}
+.toast button{min-height:40px;border:0;border-radius:20px;padding:0 14px;background:var(--acc);color:#14322a;white-space:nowrap}
+.msg{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:rgba(20,50,42,.92);color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;max-width:calc(100% - 24px);display:none}
+.msg.on{display:block}
+.season{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(255,253,243,.94);color:#14322a;border-radius:18px;padding:4px 8px 6px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.15);max-width:min(420px,calc(100% - 250px))}
+.mrow{display:flex;align-items:center;justify-content:center;gap:6px}
+.mrow b{font-family:Huninn,sans-serif;font-size:20px;font-weight:400;min-width:4.5em}
+.mrow button{min-width:44px;min-height:36px;border:0;border-radius:18px;background:#f2b705;color:#14322a}
+#bloom{font-size:13px;line-height:1.4}
+.pop{position:absolute;right:10px;top:62px;background:#f2b705;color:#14322a;border-radius:14px;padding:8px 14px;display:none;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:14px;max-width:240px}
+.pop.on{display:flex}
+.edp{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;display:none;flex-direction:column;gap:8px;background:rgba(255,253,243,.96);color:#14322a;border-radius:16px;padding:10px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:14px}
+.edp.on{display:flex}.edp .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2b705;border:2px solid #14322a;vertical-align:-2px;margin:0 2px}
+.edb{display:flex;flex-wrap:wrap;gap:8px}.edb button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid #b9d6cc;background:#fff}.edb .main{background:#f2b705;border-color:#f2b705}
+.edp textarea{height:70px;font:12px/1.4 monospace;border-radius:8px;border:1px solid #b9d6cc;padding:6px}
+.mapbox.editing .pad,.mapbox.editing .toast,.mapbox.editing .season{display:none}
+.fairy{position:absolute;left:0;top:0;height:48px;width:auto;pointer-events:none;z-index:3;transform-origin:50% 60%;filter:drop-shadow(0 0 2px #fffbe0) drop-shadow(0 0 6px rgba(255,236,150,.9)) drop-shadow(0 0 12px rgba(255,220,120,.6));will-change:transform}
+.fshadow{position:absolute;left:0;top:0;width:12px;height:4px;border-radius:50%;background:rgba(0,0,0,.22);pointer-events:none;z-index:2;will-change:transform}
+.mapbox.editing .fairy,.mapbox.editing .fshadow{display:none}
+@media(max-width:700px){.season{top:60px;max-width:calc(100% - 20px)}.pop{top:130px}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.mapbox{height:68vh}}
+@media(max-width:600px){.pad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:2px;opacity:.82}.pad button{font-size:15px;border-radius:10px}.hud button{min-height:36px;min-width:36px;padding:0 10px;font-size:14px}.br{gap:4px}.season{padding:2px 6px 3px;border-radius:14px}.mrow{gap:4px}.mrow b{font-size:16px;min-width:3.6em}.mrow button{min-width:36px;min-height:30px}#bloom{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}.toast{max-width:calc(100% - 20px);bottom:150px}}
+</style>
+<main class="wrap">
+  <div class="mapbox" id="box">
+    <svg id="map" role="application" aria-label="溪南國中等角校園地圖：拖曳移動、滾輪或雙指縮放，點樹看介紹，點地面讓小探險家走過去"></svg>
+    <div class="fshadow" id="fshadow"></div>
+    <img class="fairy" id="fairy" src="fairy/front.png" alt="" aria-hidden="true">
+    <div class="hud tl" role="group" aria-label="地圖範圍">
+      <button id="zAll">全校</button><button id="zPlant">植物區</button>
+    </div>
+    <div class="hud tr"><button id="loc" aria-pressed="false">我的位置</button></div>
+    <div class="season"><div class="mrow"><button id="mPrev" aria-label="上個月">◀</button><b id="mon">十二月</b><button id="mNext" aria-label="下個月">▶</button></div><div id="bloom"></div></div>
+    <div class="pop" id="pop" role="status"></div>
+    <div class="hud br"><button id="edBtn" aria-pressed="false" aria-label="調整地圖" title="調整地圖">✏️</button><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button></div>
+    <div class="pad" aria-label="移動小探險家">
+      <button class="u" data-d="u" aria-label="往上走">▲</button><button class="l" data-d="l" aria-label="往左走">◀</button><button class="r" data-d="r" aria-label="往右走">▶</button><button class="d" data-d="d" aria-label="往下走">▼</button>
+    </div>
+    <div class="toast" id="toast" aria-live="polite"><span id="toastT"></span><button id="toastB">看看這棵</button></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="edp" id="edp" role="dialog" aria-label="調整地圖">
+      <div><b>調整模式</b>：拖曳<span class="dot"></span>黃點改校園邊界；點邊上的「＋」加一個點；點兩下黃點刪掉它。圖釘、最大的榕樹、地名也都可以直接拖。拖空白處移動地圖。</div>
+      <div class="edb"><button id="edDone" class="main">完成，複製座標</button><button id="edReset">全部還原</button><button id="edCancel">取消</button></div>
+      <textarea id="edOut" readonly hidden aria-label="座標資料"></textarea>
+    </div>
+  </div>
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px}
+.guide{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:start}
+.guide img{width:80px;height:132px;object-fit:contain;object-position:50% 0}
+.bubble{position:relative;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.bubble::before{content:"";position:absolute;left:-10px;top:24px;border:8px solid transparent;border-right-color:var(--line);border-left:0}
+.bubble .who{font-size:13px;color:var(--soft)}
+.card{background:var(--card);border-radius:18px;padding:16px;border:2px solid var(--line)}
+.card h2{font-size:28px;line-height:1.1;margin:0 0 2px}
+.card .no{font-size:13px;color:var(--soft)}
+.card p{margin:8px 0}
+.story{background:light-dark(#fff6d6,#2a3b24);border-radius:12px;padding:10px 12px;font-size:15px}
+.warn{font-size:14px;color:light-dark(#8a3b00,#ffc58a);margin-top:8px}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px -4px 0;padding:2px 4px 8px}
+.gal button{flex:none;width:132px;height:132px;padding:0;border:0;border-radius:12px;overflow:hidden;scroll-snap-align:start;background:light-dark(#e6efe9,#21494f);position:relative}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;color:transparent;font-size:0}
+.gal .miss{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--soft);padding:8px;text-align:center}
+.gal .miss[hidden]{display:none}
+.galnote{font-size:13px;color:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:transparent}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#14322a}
+.treesay{margin-top:10px;background:light-dark(#e8f5e2,#1f4a2a);border-radius:14px;padding:10px 12px}
+.facts{font-size:14px;color:var(--soft);margin:-2px 0 8px}
+.mission,.chat,.mail{margin-top:10px;border:2px dashed var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.mission b,.chat b,.mail b{font-family:Huninn,sans-serif;font-weight:400;font-size:17px}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px;align-self:flex-start}
+.btn[aria-pressed=true]{background:#d8f0d2;border-color:#2f7d3a;color:#14322a}
+.qs{display:flex;flex-wrap:wrap;gap:6px}
+.ans{white-space:pre-line;font-size:15px}
+.mail textarea{font:16px/1.5 inherit;font-family:inherit;border:2px solid var(--line);border-radius:10px;padding:8px;background:transparent;color:inherit;resize:vertical}
+.cards .btn{margin-left:8px}
+.eggs h2{font-size:22px;margin:0 0 4px}.eggs .row{display:flex;gap:10px;align-items:flex-start;margin:6px 0}.eggs .ic{flex:none;width:28px;height:34px}
+.eggs .riddle{background:light-dark(#fff6d6,#2a3b24);border-radius:12px;padding:8px 12px}
+.eggs .tot{font-size:14px;color:var(--soft)}
+.eggs.xm{border-color:#c8553d;background:light-dark(#fff4f0,#3a2622)}
+.eggnote{margin-top:10px;border:2px solid #f2b705;border-radius:14px;padding:10px 12px;background:light-dark(#fffbe8,#3a3a1c);display:flex;flex-direction:column;gap:6px}
+.eggnote input,.aw input{font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;color:inherit}
+.eggnote .ok{color:#2f7d3a;font-weight:700}
+.aw{display:flex;flex-direction:column;gap:8px}.aw .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.cert{border:6px double #c8553d;border-radius:16px;padding:18px;text-align:center;background:light-dark(#fffdf3,#1d3a34);margin:10px 0}
+.cert img{height:110px}.cert h3{font-size:28px;margin:4px 0}.cert .code{font:700 30px/1.2 monospace;letter-spacing:4px;color:#c8553d}
+.vres{font-size:18px;font-weight:700}.vres.y{color:#2f7d3a}.vres.n{color:#c4472a}
+.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}.snow i{position:absolute;top:-10px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,720px)}}
+.quiz h3{font-size:20px;margin:10px 0 6px;line-height:1.3}
+.opt{display:block;width:100%;text-align:start;min-height:44px;margin:6px 0;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:transparent}
+.opt.ok{background:#d8f0d2;border-color:#2f7d3a;color:#14322a}
+.opt.no{background:#fbe0da;border-color:#c4472a;color:#14322a}
+</style>
+  <aside class="side">
+    <div class="guide">
+      <img id="gimg" src="fairy/front.png" alt="祥の植物仙子">
+      <div class="bubble" aria-live="polite"><div class="who">祥の植物仙子</div><div id="say">同學好！我是祥の植物仙子，會一路陪著你。用方向鍵或左下角的按鈕走路，也可以直接點地面走過去。靠近有數字的樹，就能打開植物卡喔！</div></div>
+    </div>
+    <div class="card eggs" id="eggs" aria-live="polite"></div>
+    <div class="card" id="card">
+      <h2>從哪一棵開始？</h2>
+      <p>小探險家現在在生態池旁邊。推薦先去 P16 澳洲茶樹，聽說樹上住著一隻綠色的螳螂。</p>
+      <div class="btns"><button class="btn main" data-go="P16">帶我去 P16</button><button class="btn" data-go="P01">從老榕樹開始</button></div>
+    </div>
+  </aside>
+</main>
+
+<style>
+.list{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px) 40px}
+.list h2{font-size:22px;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);font-size:15px}
+.chip.got{border-color:#2f7d3a;background:light-dark(#e3f3de,#1f4a2a)}
+.chip[aria-current=true]{border-color:var(--acc)}
+.book .bookIn{background:var(--card);color:var(--ink);border-radius:20px;padding:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto}
+.book h3{margin:4px 0 10px;font-size:22px}
+.bk{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:14px}
+.book .bc{min-height:84px;border-radius:12px;border:2px dashed var(--line);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px}
+.book .bc.on{border-style:solid;border-color:#2f7d3a;background:light-dark(#e3f3de,#1f4a2a)}
+.bn{font-size:12px;color:var(--soft)}.bt{font-size:14px}
+.bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:14px}
+.bb{border-radius:12px;padding:8px 10px;border:2px dashed var(--line);opacity:.55;display:flex;flex-direction:column;font-size:13px}
+.bb.on{opacity:1;border:2px solid #f2b705;background:light-dark(#fff6d6,#3a3a1c)}
+.bb b{font-size:15px}
+.lb{position:fixed;inset:0;background:rgba(8,20,18,.92);display:none;z-index:9;align-items:center;justify-content:center;flex-direction:column;padding:16px}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:78vh;border-radius:10px;object-fit:contain}
+.lb .cap{color:#fff;margin-top:8px;font-size:15px}
+.lb .lbb{display:flex;gap:8px;margin-top:10px}
+.lb button{min-height:44px;padding:0 18px;border-radius:22px;border:0;background:#fffdf3;color:#14322a}
+</style>
+<section class="list">
+  <h2>23 個植物點</h2>
+  <div class="chips" id="chips"></div>
+</section>
+<style>.foot{max-width:1500px;margin:0 auto;padding:18px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--soft);font-size:13px;text-align:center}</style>
+<footer class="foot">臺中市立溪南國中　校園植物地圖　·　設計製作：陳柏宇　·　2026</footer>
+<div class="lb book" id="award" role="dialog" aria-modal="true" aria-label="聖誕獎狀"><div class="bookIn" id="awardIn"></div></div>
+<div class="lb book" id="teach" role="dialog" aria-modal="true" aria-label="老師驗證"><div class="bookIn" id="teachIn"></div></div>
+<div class="lb book" id="book" role="dialog" aria-modal="true" aria-label="我的圖鑑"><div class="bookIn"><div id="bookBody"></div><button class="btn main" id="bookClose">關閉</button></div></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="照片">
+  <img id="lbImg" alt="">
+  <div class="cap" id="lbCap"></div>
+  <div class="lbb"><button id="lbPrev">上一張</button><button id="lbClose">關閉</button><button id="lbNext">下一張</button></div>
+</div>
+
+<script>
+{
+const P=[
+["P01","榕樹（老榕）",1108,834,"big","#2f7a3c",null,"1358、1359","垂在樹枝下的鬚叫「氣生根」，碰到地面後會越長越粗，變成撐住大樹的支柱。","臺灣很多老榕樹下會有土地公廟或涼亭，是以前大家乘涼、聊天的地方。","從榕樹枝條垂下來的鬚叫什麼？",["氣生根","松針","卷鬚"]],
+["P02","熱帶睡蓮",1085,785,"water","#3d8fb0","#9b6ad1","1361–1364","葉子平平浮在水面，紫色的花挺出水面。花白天打開、傍晚合起來，一朵花可以開好幾天。","「睡蓮」這個名字，就是因為花到了晚上會合起來，好像在睡覺。","睡蓮名字裡的「睡」是指什麼？",["花會合起來，像在睡覺","它被種在床邊","它整個冬天都在休眠"]],
+["P03","樟樹（餐廳後）",1308,756,"big","#3d8a3a",null,"1366–1368、1455","這是一棵老樟樹，樹幹上有洞。摘一片葉子揉一揉，會聞到樟腦的味道。","清代到日治時期，臺灣的樟腦產量曾經是世界第一，樟腦可以拿來防蟲、做藥。","揉一揉樟樹葉，會聞到什麼味道？",["樟腦的味道","檸檬的味道","完全沒有味道"]],
+["P04","榕樹小苗",998,532,"sprout","#5fae4a",null,"1456","這棵小榕樹長在別的大樹樹幹上，這種生活方式叫做「附生」。","鳥吃了榕樹的果實，種子跟著鳥糞落在樹皮縫裡，就在那裡發芽了。","這棵榕樹小苗的種子，最可能是誰帶來的？",["小鳥","風","有人特地種的"]],
+["P05","臺灣欒樹",1232,530,"big","#4f9a3e","#f2c230","1371–1381","這一排有好幾棵欒樹。秋天先開黃花，接著結紅色的果實，果實乾了又變成褐色。","因為一年裡會出現綠、黃、紅、褐四種顏色，大家叫它「四色樹」，它也是臺灣特有種。","臺灣欒樹為什麼被叫做「四色樹」？",["一年裡會出現四種顏色","葉子有四種形狀","一年四季都開花"]],
+["P06","七里香",1196,401,"shrub","#2f7d3a","#ffffff","1382","白色的小花香味很濃，開完花會結紅色的小果子，常被種成矮籬笆。","名字用「七里」來形容，意思是它的花香可以飄得很遠很遠。","「七里香」這個名字在形容什麼？",["花香飄得很遠","樹可以長到七里高","它只在七月開花"]],
+["P07","構樹（幼株）",1194,413,"mid","#5aa346",null,"1383","構樹的葉子形狀很多變，有的有缺口、有的沒有。雌樹會結橘紅色、毛茸茸的果實。","構樹的樹皮纖維可以拿來造紙、做樹皮布。有研究認為，太平洋各島的構樹，源頭可以追到臺灣。","構樹的樹皮可以拿來做什麼？",["造紙","煮湯","做輪胎"]],
+["P08","梅樹",1144,304,"mid","#5c8f45","#ffffff","1384–1388、1401","這裡有三棵梅樹，其中一棵有樹牌。梅樹在冬天開花，常常是先開花、後長葉子。","梅花在最冷的時候開，所以常被拿來形容不怕困難的精神。","梅花大約在什麼季節開？",["冬天","夏天","秋天"],"注意：樹枝上有胡蜂類的蜂巢，請保持距離，不要靠近或丟東西。"],
+["P09","西印度櫻桃",1156,288,"mid","#3f8f4a","#e2403a","1391–1396","果實紅紅的、酸酸的，雖然叫「櫻桃」，但跟真正的櫻桃不是同一家。","它的果實以維生素C含量很高出名。","西印度櫻桃的果實以哪一種營養很多出名？",["維生素C","鈣","蛋白質"]],
+["P10","鳳凰木",1121,288,"big","#5bab4c","#e8452c","1397–1403、1442","葉子細細碎碎，像鳥的羽毛。初夏開出整樹火紅的花。","鳳凰花開的時候正好是畢業季，所以很多畢業歌都會寫到鳳凰花。","鳳凰木開花，常讓人聯想到哪個時節？",["畢業季","過年","中秋節"]],
+["P11","海南山菜豆（旺財樹）",1095,285,"mid","#3d8a3a",null,"1406","這棵有樹牌。它常被做成室內盆栽，種在戶外可以長成大樹。","「旺財樹」是商人取的吉利名字，希望種的人財源廣進。","「旺財樹」這個別名是怎麼來的？",["取一個吉利的名字","果實長得像錢幣","只會長在銀行門口"]],
+["P12","大葉欖仁",1118,240,"big","#3f8f4a","#d9532a","1407–1417","葉子又大又寬，冬天落葉前會轉成紅色，樹枝一層一層像撐開的傘。","果實長得像橄欖，裡面的種仁可以吃，所以名字裡有「欖仁」。","大葉欖仁落葉之前，葉子會變成什麼顏色？",["紅色","藍色","白色"]],
+["P13","櫻花",1133,277,"mid","#5c9a4a","#f4a6c1","1411–1418","平地常見的櫻花，大多在冬末到初春開出粉紅色的花。","櫻花開的時候，常常整棵樹只有花、沒有葉子，所以看起來特別熱鬧。","平地常見的櫻花，大多在什麼時候開？",["冬末到初春","盛夏","深秋"]],
+["P14","阿勃勒",1036,288,"big","#4f9a3e","#f6c915","1420–1424、1463–1465","夏天開出一串一串垂下來的金黃色花，豆莢又長又硬，像一根根棒子。","花串掛滿整棵樹、隨風搖晃，所以有個美麗的別名叫「黃金雨」。","阿勃勒的別名是什麼？",["黃金雨","紅雪花","藍寶石"]],
+["P15","五葉松（澳洲茶樹旁）",967,284,"pine","#2e6b3a",null,"1425、1426","松樹的葉子是細細的針葉，五葉松的針葉是五根綁成一束。","五葉松長得慢、姿態好看，常被做成盆景。","五葉松的「五葉」是指什麼？",["一束有五根針葉","有五片大葉子","每五年開一次花"]],
+["P16","澳洲茶樹＋綠色螳螂",956,285,"mid","#6aa65a","#ffffff","1427–1439、1472–1479","正式名字是互葉白千層，葉子可以提煉出茶樹精油。我們在這棵樹上發現了一隻綠色螳螂！","螳螂的前腳像兩把鐮刀，可以一下子抓住小蟲；身體綠綠的，躲在葉子裡很難被發現。","螳螂身體是綠色的，有什麼好處？",["躲在葉子裡不容易被發現","這樣比較好吃","晚上會發光"]],
+["P17","桂花",927,387,"shrub","#3a7f3e","#f5d06a","1440、1441","秋天開出黃白色的小花，香味很甜，可以做成桂花糕、桂花釀。","傳說月亮上有一棵桂花樹，一個叫吳剛的人一直在砍，可是砍了又會長回來。","傳說中在月亮上砍桂花樹的人是誰？",["吳剛","后羿","孫悟空"]],
+["P18","仙丹花",937,424,"shrub","#3a7f3e","#e8402c","1444、1445","看起來像一大球花，其實是很多細長的小花聚在一起。","它的花幾乎一年到頭都開，常被種在校園和公園裡。","仙丹花看起來像一大球，其實是什麼？",["很多小花聚在一起","一朵很大的花","變了顏色的葉子"]],
+["P19","金露花",952,470,"ball","#5fae4a","#8c63c9","1448–1451","被修剪成圓球的金露花，會開紫色小花，接著結一串金黃色的小果實。","金黃色的果實很漂亮，但是有毒，看看就好，千萬不能吃。","金露花金黃色的小果實可以吃嗎？",["不行，有毒","可以，很甜","只能煮熟了吃"]],
+["P20","苦楝",1061,291,"big","#5aa346","#b9a2e0","1459–1462","春天開滿淡紫色的小花，香味淡淡的，是臺灣原生的樹。","「苦楝」唸起來像「苦憐」，所以以前的人不喜歡種在家附近，其實它是很漂亮的樹。","苦楝春天開什麼顏色的花？",["淡紫色","黃色","紅色"]],
+["P21","大花咸豐草＋小灰蝶",1007,272,"grass","#6aa65a","#ffffff","1466–1471","白花黃心，一年四季都在開，是蝴蝶很愛的蜜源，我們在這裡拍到了小灰蝶。","它的種子有倒鉤刺，走過草叢褲子常被黏滿，所以也有人叫它「鬼針草」。","大花咸豐草的種子會黏在褲子上，靠的是什麼？",["種子上的倒鉤刺","種子會分泌膠水","種子有磁力"]],
+["P22","樟樹（梅樹旁）",1161,296,"big","#3d8a3a",null,"1389、1390","仔細看樟樹葉子，靠近葉柄的地方有三條明顯的葉脈，這叫「三出脈」。","樟樹長得高大又耐熱，是臺灣很常見的行道樹。","樟樹葉子靠近葉柄的地方，有幾條明顯的主脈？",["三條","一條","五條"]],
+["P23","五葉松（仙丹花、桂花旁）",933,406,"pine","#2e6b3a",null,"1446、1447","這是校園裡的第二棵五葉松，照片 1447 是松針的特寫。","松樹不開一般的花，種子藏在毬果（松果）的鱗片裡。","松樹的種子藏在哪裡？",["毬果（松果）的鱗片裡","花瓣裡","樹根裡"]]
+].map(a=>({id:a[0],name:a[1],x:a[2],y:a[3],k:a[4],c:a[5],f:a[6],intro:a[8],story:a[9],q:a[10],opts:a[11],warn:a[12]||""}));
+
+/* 每棵樹的自我介紹、身上的朋友、觀察任務、季節（月份起訖、顏色、類型） */
+const EX={
+P01:["我是老榕樹，在這裡站了好多年，看著一屆又一屆的學生長大。","白頭翁和綠繡眼最愛吃我的小果子，樹下還常有螞蟻排隊搬家。","找一條垂到地上、已經變粗的氣生根，用手摸摸看。",[],"我的花藏在果子裡面，所以你從來沒看過我開花！"],
+P02:["我住在水裡，白天開花，傍晚就把花瓣收起來睡覺。","蜻蜓喜歡停在我的葉子上，小魚在我下面躲太陽。","白天和傍晚各來看一次，比比看花有沒有合起來。",[[4,10,"#9b6ad1","開花"]]],
+P03:["我是校園裡的老樟樹，樹幹上的洞是我的年輪故事。","樹洞裡可能住著昆蟲，枝頭常有白頭翁在唱歌。","撿一片落葉揉一揉，聞聞看有沒有樟腦的味道。",[[3,4,"#dfe79a","開小花"]]],
+P04:["我是一顆被小鳥帶來的種子，現在住在大樹的身上。","帶我來的是愛吃榕果的鳥，像白頭翁、綠繡眼。","抬頭找找看，大樹幹上哪裡冒出了小榕樹的葉子？",[]],
+P05:["我是臺灣特有的欒樹，秋天是我一年裡最漂亮的時候。","秋天常有紅姬緣椿象在我的樹下聚會。","秋天來撿一顆果實，看看它像不像一個小燈籠。",[[9,10,"#f2c230","開花"],[10,11,"#d9542f","結果"]]],
+P06:["我個子不高，但我的花香可以飄得很遠。","蜜蜂和蝴蝶會來喝我的花蜜，鳥也會吃我的紅果子。","開花時站遠一點，看看幾步外還聞不聞得到花香。",[[6,10,"#ffffff","開花"]]],
+P07:["我的葉子每一片都長得不太一樣，你找得到兩片一模一樣的嗎？","我的橘紅色果實甜甜的，鳥和昆蟲都很愛。","找三片構樹葉，比比看缺口的數量一不一樣。",[[4,6,"#f08a2c","結果"]]],
+P08:["我在最冷的時候開花，所以大家說我很勇敢。","我的枝條上有一個胡蜂的家，請保持距離，不要打擾牠們。","冬天來數數看，一朵梅花有幾片花瓣？",[[12,1,"#ffffff","開花"]]],
+P09:["我的果實紅通通、酸溜溜，裝滿了維生素C。","鳥會偷吃我的果子，蜜蜂會來幫我的粉紅小花授粉。","看看樹上是不是同時有花、綠果和紅果。",[[4,10,"#e2403a","結果"]]],
+P10:["我是畢業季的主角，夏天會把整棵樹點成紅色。","夏天常有蟬在我身上大聲唱歌。","撿一片葉子，數數看小葉片大約有幾對。",[[5,7,"#e8452c","開花"]]],
+P11:["大家叫我旺財樹，但我其實可以長成一棵大樹。","我的花像小喇叭，會吸引蜂類來拜訪。","找到我的樹牌，看看上面寫了什麼。",[]],
+P12:["我的葉子大得像扇子，冬天會換上紅色的衣服。","夏天我的樹蔭最涼快，常有同學在這裡休息。","撿一片葉子和你的手掌比比看，誰比較大？",[[12,2,"#d9532a","紅葉"]]],
+P13:["冬天快結束時，我會開滿粉紅色的花。","開花時綠繡眼最愛來吸我的花蜜。","開花時看看我的花是朝上開，還是朝下開。",[[1,2,"#f4a6c1","開花"]]],
+P14:["夏天我會掛滿一串串的黃金雨。","大大的木蜂常常來拜訪我的黃色花朵。","找一根長長的豆莢，量量看有多長。",[[5,7,"#f6c915","開花"]]],
+P15:["我的針葉五根一束，一年四季都穿著綠衣服。","我腳下常常鋪著一層咖啡色的落針。","撿起一束松針，數數看是不是五根。",[]],
+P16:["我的樹皮像一層一層的紙，最近還住進一位綠色的螳螂房客。","綠色螳螂住在我的枝葉裡，牠在幫我抓害蟲！","在葉子間找找看有沒有綠色的螳螂？找到了只看不碰。",[[4,6,"#ffffff","開花"]]],
+P17:["我的花很小，但香味甜甜的。","蜜蜂會被我的香味吸引過來。","閉上眼睛，只用鼻子找找看我在哪裡。",[[9,11,"#f5d06a","開花"]]],
+P18:["我幾乎一年到頭都開著一球一球的紅花。","蝴蝶最愛停在我的花球上喝蜜。","數數看一個花球大約有幾朵小花。",[[1,12,"#e8402c","開花"]]],
+P19:["我被修剪成圓圓的球，像校園裡的綠色氣球。","蝴蝶喜歡我的紫色小花，但我的金黃果實有毒，不能吃喔。","找找看我身上有沒有一串串金黃色的果實。",[[5,10,"#8c63c9","開花"],[10,2,"#f2b705","結果"]]],
+P20:["春天我會開滿淡紫色的小花，香味淡淡的。","冬天我的黃色果實掛在樹上，鳥兒會來吃。","春天站在樹下，看看落花像不像紫色的雪。",[[3,4,"#b9a2e0","開花"],[11,1,"#e6c24a","結果"]]],
+P21:["我的花一年四季都開，是蝴蝶的加油站。","小灰蝶、紋白蝶常來吃我的花蜜。","走過草叢後檢查褲管，有沒有黏到我的種子？",[[1,12,"#ffffff","開花"]]],
+P22:["我和梅樹是鄰居，是一棵會飄香的大樟樹。","白頭翁喜歡在我的枝頭唱歌。","找一片葉子，用手指找出三條主脈。",[[3,4,"#dfe79a","開小花"]]],
+P23:["我是校園裡的第二棵五葉松，住在仙丹花和桂花旁邊。","我身邊的仙丹花常有蝴蝶來，所以我這裡很熱鬧。","跟 P15 的五葉松比比看，哪一棵比較高？",[]]
+};
+P.forEach(p=>{const e=EX[p.id];p.hi=e[0];p.who=e[1];p.obs=e[2];p.s=e[3];p.sNote=e[4]||""});
+const inM=(m,a,b)=>a<=b?m>=a&&m<=b:(m>=a||m<=b);
+let MON=new Date().getMonth()+1;
+const HR=new Date().getHours(),NIGHT=HR>=18||HR<6;
+const act=(p,m)=>p.s.filter(s=>inM(m,s[0],s[1]));
+const sTxt=p=>p.s.length?p.s.map(s=>`${s[3]} ${s[0]}${s[0]===s[1]?"":(s[0]===1&&s[1]===12?"～12":"～"+s[1])} 月`).join("、"):(p.sNote||"一年四季都是綠色的");
+
+/* 照片檔號；有學生入鏡的 1403、1409、1446 先不放 */
+const R=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const PH={P01:[1358,1359],P02:R(1361,1364),P03:[1366,1367,1368,1455],P04:[1456],P05:[...R(1371,1375),...R(1378,1381)],P06:[1382],P07:[1383],P08:[...R(1384,1388),1401],P09:R(1391,1396),P10:[1397,1398,1400,1402,1442],P11:[1406],P12:[1407,1408,1416,1417],P13:[...R(1411,1415),1418],P14:[...R(1420,1424),1463,1464,1465],P15:[1425,1426],P16:[...R(1427,1439),...R(1472,1479)],P17:[1440,1441],P18:[1444,1445],P19:R(1448,1451),P20:R(1459,1462),P21:R(1466,1471),P22:[1389,1390],P23:[1447]};
+
+/* 座標：衛星截圖（1082×878）像素；植物點由原 1904 版平移 (-360,-200) */
+P.forEach(p=>{p.x-=360;p.y-=200;p.ph=PH[p.id]||[]});
+const ell=(cx,cy,rx,ry,rot,n)=>{const a=[],c=Math.cos(rot),s=Math.sin(rot);n=n||36;for(let i=0;i<n;i++){const t=i/n*Math.PI*2,u=Math.cos(t)*rx,v=Math.sin(t)*ry;a.push([cx+u*c-v*s,cy+u*s+v*c])}return a};
+const TR=Math.atan2(55,408);
+const L=[
+{n:"操場",t:"track"},
+{n:"",t:"pave",poly:[[262,378],[578,312],[600,400],[328,470],[250,487]]},
+{n:"",t:"pave",poly:[[100,455],[252,440],[256,500],[104,505]]},
+{n:"網球場",t:"court",poly:[[424,100],[497,82],[530,232],[455,250]]},
+{n:"生態池",t:"pond",poly:ell(432,387,58,17,-0.25)},
+{n:"中庭",t:"lawn",poly:[[342,515],[595,445],[650,572],[338,618]]},
+{n:"",t:"lane",poly:[[532,105],[575,100],[700,590],[662,598]]},
+{n:"停車場／車棚",t:"bld",poly:[[28,186],[95,172],[102,318],[38,324]],z:12,c:"#bfe0c0",roof:"#a9d3a6"},
+{n:"風雨操場",t:"bld",poly:[[213,180],[422,128],[462,262],[252,322]],z:40,c:"#e9e4d8",roof:"#5d6f8c",solar:1},
+{n:"綜合大樓",t:"bld",poly:[[250,326],[560,256],[578,312],[262,378]],z:30,c:"#efe6d2",roof:"#7d7b78"},
+{n:"司令台",t:"bld",poly:[[522,322],[570,316],[576,378],[528,384]],z:14,c:"#e9d9b8",roof:"#4f9fb8"},
+{n:"穿堂",t:"bld",poly:[[328,470],[580,402],[595,445],[342,515]],z:34,c:"#f1e4c8",roof:"#c86a48"},
+{n:"行政大樓",t:"bld",poly:[[252,488],[328,470],[340,618],[300,735]],z:40,c:"#f4ead2",roof:"#e8e2d2"},
+{n:"南棟教學大樓",t:"bld",poly:[[338,618],[650,572],[668,690],[322,752]],z:34,c:"#f4ead2",roof:"#ece4d4"},
+{n:"餐廳",t:"bld",poly:[[733,553],[845,532],[855,605],[745,625]],z:22,c:"#f0d8c0",roof:"#5d6f8c",solar:1},
+{n:"",t:"bld",poly:[[716,570],[736,567],[739,597],[719,600]],z:5,c:"#f3f1ea",roof:"#f7f6f1"},
+{n:"校門",t:"gate",x:146,y:470},
+{n:"側門",t:"gate",x:925,y:528}
+];
+const ISL=[[20,170],[770,0],[1000,785],[235,800]];
+const DECO=[];
+for(let i=0;i<13;i++)DECO.push([795+i*7.5,150+i*30]);
+for(let i=0;i<7;i++)DECO.push([598+i*26,30+i*9]);
+for(let i=0;i<8;i++)DECO.push([218+i*8,500+i*30]);
+[[120,230],[150,300],[200,340],[60,380],[110,400],[560,520],[600,560],[620,640],[700,640],[880,600],[900,650],[300,380],[410,140],[350,110],[420,560],[520,540],[60,600],[130,680],[800,720],[870,740],[680,740]].forEach(p=>DECO.push(p));
+
+/* 投影：先轉 14.5° 讓建築對齊，再做等角 */
+const SQ=.68,SC=1;
+/* 衛星截圖座標 → Canva 黏土插畫（1024×768）像素：用網球場、操場、風雨操場、餐廳、中庭、南側大屋頂 6 點擬合 */
+const pr=(x,y)=>[.74098*x-.0072333*y+121.195,-.0045271*x+.67674*y+28.938];
+const o0=pr(0,0),ex=pr(1,0),ey=pr(0,1);
+const m=[ex[0]-o0[0],ey[0]-o0[0],ex[1]-o0[1],ey[1]-o0[1]],det=m[0]*m[3]-m[1]*m[2];
+const unpr=(u,v)=>{u-=o0[0];v-=o0[1];return[(m[3]*u-m[1]*v)/det,(-m[2]*u+m[0]*v)/det]};
+/* 校園範圍（插畫像素）：Chris 2026-12-05 用調整模式自己拉的；原依 2026-12-04 在衛星圖上圈的紅框描出；框外淡化、不能走 */
+let CAMPUS=[[128,178],[200,135],[300,95],[430,72],[520,60],[600,45],[660,47],[705,115],[765,198],[815,288],[855,378],[885,438],[905,496],[835,476],[760,462],[716,470],[560,490],[474,502],[413,527],[390,540],[340,532],[312,519],[250,494],[162,459],[120,431],[240,392],[219,345],[68,399],[56,372],[106,351],[124,330],[113,262]];
+let CAMPUS_S=CAMPUS.map(p=>unpr(p[0],p[1]));
+/* 框內但不能走進去的建築（插畫像素）：車棚、龍柏大道北側與西南角的房子 */
+const NOWALK=[[[130,195],[180,172],[198,190],[196,232],[150,245],[130,228]],[[100,250],[150,235],[188,262],[188,318],[140,330],[100,305]],[[200,445],[245,430],[250,480],[205,490]],[[240,420],[285,412],[292,470],[248,482]]].map(a=>a.map(p=>unpr(p[0],p[1])));
+/* 地標與最大榕樹（插畫像素）；Chris 在「調整」模式拖過的位置存在 localStorage，並可複製給 Claude 寫回 */
+const CAMPUS0=JSON.parse(JSON.stringify(CAMPUS));
+let LM=[["車棚",162,200],["警衛室",214,316],["龍柏大道",118,352],["南棟教學大樓",486,476],["綜合大樓",420,232]];
+let BAN=[258,306];const LM0=JSON.parse(JSON.stringify(LM)),BAN0=[...BAN];
+let EDIT=null;try{EDIT=JSON.parse(localStorage.getItem("xinan-edit")||"null")}catch(e){}
+if(EDIT){if(EDIT.campus)CAMPUS=EDIT.campus;if(EDIT.ban)BAN=EDIT.ban;if(EDIT.lm)EDIT.lm.forEach(([n,x,y])=>{const o=LM.find(q=>q[0]===n);if(o){o[1]=x;o[2]=y}});CAMPUS_S=CAMPUS.map(p=>unpr(p[0],p[1]))}
+const pts=a=>a.map(p=>pr(p[0],p[1]).map(n=>n.toFixed(1)).join(",")).join(" ");
+const pp=a=>a.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ");
+const cen=a=>[a.reduce((s,p)=>s+p[0],0)/a.length,a.reduce((s,p)=>s+p[1],0)/a.length];
+const inPoly=(x,y,a)=>{let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++){if((a[i][1]>y)!==(a[j][1]>y)&&x<(a[j][0]-a[i][0])*(y-a[i][1])/(a[j][1]-a[i][1])+a[i][0])c=!c}return c};
+/* GPS → 地圖：用 20 個植物點的 GPS 與位置最小平方擬合，誤差約 6 m */
+const gps2map=(la,lo)=>[720.96-11530.69*(la-24.0722)+448862.1*(lo-120.645),271.27-551260.3*(la-24.0722)-5219.7*(lo-120.645)];
+
+function prism(poly,z,c,roof,solar){
+  const B=poly.map(p=>pr(p[0],p[1])),T=B.map(p=>[p[0],p[1]-z]);
+  const walls=B.map((b,i)=>{const j=(i+1)%B.length,q=[B[i],B[j],T[j],T[i]];
+    const nx=B[j][1]-B[i][1],ny=B[i][0]-B[j][0],shade=ny<0?.72:(nx>0?.84:.92);
+    return {y:(B[i][1]+B[j][1])/2,s:`<polygon points="${pp(q)}" fill="${c}" style="filter:brightness(${shade})"/>`}}).sort((a,b)=>a.y-b.y);
+  let out=walls.map(w=>w.s).join("")+`<polygon points="${pp(T)}" fill="${roof||c}" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>`;
+  if(solar){const tc=cen(T);out+=`<polygon points="${pp(T.map(p=>[tc[0]+(p[0]-tc[0])*.86,tc[1]+(p[1]-tc[1])*.8]))}" fill="url(#solar)" stroke="#9fb3d1" stroke-width="1"/>`}
+  if(!solar&&z>20)B.forEach((b,i)=>{const j=(i+1)%B.length;if(B[i][0]-B[j][0]>=0)return;
+    const len=Math.hypot(B[j][0]-b[0],B[j][1]-b[1]),n=Math.floor(len/18);
+    for(let k=1;k<n;k++){const t=k/n,x=b[0]+(B[j][0]-b[0])*t,y=b[1]+(B[j][1]-b[1])*t;out+=`<line x1="${x.toFixed(1)}" y1="${(y-z*.3).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y-z*.7).toFixed(1)}" stroke="#6fa4bd" stroke-width="5"/>`}});
+  return out;
+}
+function ground(){
+  const top=ISL.map(p=>pr(p[0],p[1])),d=28,B=top.map(p=>[p[0],p[1]+d]),sh=top.map(p=>[p[0]+10,p[1]+d+16]);
+  const ymin=Math.min(...top.map(p=>p[1]));
+  let w="";top.forEach((t,i)=>{const j=(i+1)%4;if((top[i][1]+top[j][1])/2>ymin+120)w+=`<polygon points="${pp([top[i],top[j],B[j],B[i]])}" fill="${i%2?"#a87b4f":"#8d643e"}"/><polyline points="${pp([[top[i][0],top[i][1]+9],[top[j][0],top[j][1]+9]])}" stroke="#6f4f30" stroke-width="2" fill="none" stroke-dasharray="10 8"/>`});
+  return `<polygon points="${pp(sh)}" fill="rgba(10,50,60,.2)"/>${w}<polygon points="${pp(top)}" fill="#9fcf76"/><polygon points="${pp(top)}" fill="url(#grass)" stroke="#7fb35c" stroke-width="3"/>`;
+}
+const lab=(s,x,y)=>s?`<text class="lbl" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${s}</text>`:"";
+function flat(o){
+  if(o.t==="track"){const c=[728,343];return `<polygon points="${pts(ell(c[0],c[1],110,204,-TR,48))}" fill="#c25a44"/><polygon points="${pts(ell(c[0],c[1],101,193,-TR,48))}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1"/><polygon points="${pts(ell(c[0],c[1],90,175,-TR,48))}" fill="#7fbf5a" stroke="#fff" stroke-width="1.5"/>`}
+  if(o.t==="lane")return `<polygon points="${pts(o.poly)}" fill="#c25a44"/>`;
+  if(o.t==="pave")return `<polygon points="${pts(o.poly)}" fill="#cfc9bb"/><polygon points="${pts(o.poly)}" fill="url(#tile)"/>`;
+  if(o.t==="court"){const c=cen(o.poly);return `<polygon points="${pts(o.poly)}" fill="#c25a44"/><polygon points="${pts(o.poly.map(p=>[c[0]+(p[0]-c[0])*.72,c[1]+(p[1]-c[1])*.8]))}" fill="#4f9a6a" stroke="#fff" stroke-width="1.5"/>`}
+  if(o.t==="pond")return `<polygon points="${pts(o.poly)}" fill="#5bb2cf" stroke="#e6f6fa" stroke-width="3"/><polygon points="${pts(ell(420,384,30,6,-0.25))}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>`;
+  if(o.t==="lawn")return `<polygon points="${pts(o.poly)}" fill="#86c45e" stroke="#e8dcb8" stroke-width="4"/><polyline points="${pts([[470,480],[490,600]])}" stroke="#e8dcb8" stroke-width="5" fill="none"/><polyline points="${pts([[345,560],[625,510]])}" stroke="#e8dcb8" stroke-width="5" fill="none"/><circle cx="${pr(480,540)[0]}" cy="${pr(480,540)[1]}" r="9" fill="#e8dcb8"/>`;
+  return "";
+}
+function labelFor(o){
+  if(o.t==="track")return lab(o.n,...pr(728,343));
+  if(o.t==="gate"){const[x,y]=pr(o.x,o.y);return lab(o.n,x,y-44)}
+  if(!o.poly)return "";const c=cen(o.poly),[x,y]=pr(c[0],c[1]);return lab(o.n,x,y-(o.z||0)-8);
+}
+function gate(o){const[cx,cy]=pr(o.x,o.y);return `<rect x="${cx-16}" y="${cy-28}" width="6" height="28" fill="#7a5c3e"/><rect x="${cx+10}" y="${cy-28}" width="6" height="28" fill="#7a5c3e"/><rect x="${cx-19}" y="${cy-34}" width="38" height="9" rx="3" fill="#c8553d"/>`}
+function deco(p){const[x,y]=pr(p[0],p[1]);const R=9+((p[0]*7+p[1])%5);const g=["#4d8a46","#5a9a4c","#447d40"][Math.floor(p[0]+p[1])%3];return `<g><ellipse cx="${x}" cy="${y}" rx="${R}" ry="${R*.4}" fill="rgba(20,50,30,.2)"/><rect x="${x-2}" y="${y-R*1.2}" width="4" height="${R*1.2}" fill="#6b4a2e"/><circle cx="${x}" cy="${y-R*1.4}" r="${R}" fill="${g}"/><circle cx="${x+R*.4}" cy="${y-R*1.2}" r="${R*.6}" fill="${g}" style="filter:brightness(.85)"/><circle cx="${x-R*.35}" cy="${y-R*1.75}" r="${R*.35}" fill="#fff" opacity=".18"/></g>`}
+
+function tree(p){
+  const [x,y]=pr(p.x,p.y);
+  const A=act(p,MON),fl=A.find(s=>s[3]!=="紅葉"),red=A.find(s=>s[3]==="紅葉");
+  const ring=red?red[2]:fl?fl[2]:null,top=y-30;
+  const closed=p.k==="water"&&NIGHT;
+  return `<g class="tree" id="t${p.id}" data-id="${p.id}"><ellipse cx="${x}" cy="${y}" rx="7" ry="3" fill="rgba(0,0,0,.3)"/>
+  <path d="M${x} ${y}l-7 -14a12 12 0 1 1 14 0z" fill="#fffdf3" stroke="#14322a" stroke-width="1.5" transform="translate(0,-6)"/>
+  ${ring?`<circle cx="${x}" cy="${top}" r="15.5" fill="none" stroke="${ring==="#ffffff"?"#f0f0f0":ring}" stroke-width="4" opacity="${closed?.4:.95}"/>`:""}
+  <g class="tag"><circle cx="${x}" cy="${top}" r="11" fill="#fffdf3" stroke="#14322a" stroke-width="1.5"/><text x="${x}" y="${top+4.5}" text-anchor="middle">${p.id.slice(1)}</text></g></g>`;
+}
+const DEFS=`<defs><pattern id="grass" width="22" height="14" patternUnits="userSpaceOnUse"><path d="M3 10l2-5 2 5M14 6l1.5-4 1.5 4" stroke="#86bb62" stroke-width="1.2" fill="none"/></pattern><pattern id="tile" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="scale(1,.56) rotate(45)"><path d="M0 0h14v14" fill="none" stroke="rgba(0,0,0,.08)"/></pattern><pattern id="solar" width="10" height="7" patternUnits="userSpaceOnUse"><rect width="10" height="7" fill="#3e4f6e"/><path d="M0 0h10M0 0v7" stroke="#7e93b6" stroke-width=".8"/></pattern></defs>`;
+const svg=document.getElementById("map");const $=id=>document.getElementById(id);
+function draw(){
+  const lab2=[["操場",728,343],["風雨操場",337,215],["中庭",490,520],["餐廳",800,560],["網球場",477,150]];
+  svg.innerHTML=DEFS+`<image href="map.jpg" x="0" y="0" width="1024" height="768"/><g id="camp"></g>`+
+    `<g id="trees"></g><g id="eggg"></g><g id="life"></g><g id="gpsg"></g><g id="me"></g>`+lab2.map(([n,x,y])=>lab(n,...pr(x,y))).join("")+`<g id="lmk"></g><g id="ban"></g>`+
+    (NIGHT?`<rect x="0" y="0" width="1024" height="768" fill="rgba(25,35,90,.3)" pointer-events="none"/>`:"")+`<g id="clouds" pointer-events="none"></g><g id="edit"></g>`;
+  drawCamp();drawLM();drawBan();
+}
+function drawCamp(){$("camp").innerHTML=`<path d="M-600 -600H1700V1400H-600Z M${pp(CAMPUS).replace(/ /g," L")}Z" fill="rgba(225,236,240,.62)" fill-rule="evenodd" pointer-events="none"/><polygon points="${pp(CAMPUS)}" fill="none" stroke="#f2b705" stroke-width="3" stroke-dasharray="10 6" stroke-linejoin="round" pointer-events="none"/>`}
+function drawLM(){$("lmk").innerHTML=LM.map(([n,x,y],i)=>`<g class="lm" data-i="${i}">${lab(n,x,y)}</g>`).join("")}
+function drawBan(){const[x,y]=BAN;$("ban").innerHTML=`<g class="bigban" style="cursor:pointer" aria-label="全校最大的榕樹"><ellipse cx="${x}" cy="${y+30}" rx="22" ry="7" fill="rgba(0,0,0,.25)"/><circle cx="${x}" cy="${y}" r="24" fill="#2f7a3c" stroke="#fffdf3" stroke-width="2.5"/><circle cx="${x-9}" cy="${y-6}" r="12" fill="#3d8f45"/><circle cx="${x+10}" cy="${y+5}" r="10" fill="#276b33"/><path d="M${x-12} ${y+14}v14M${x-6} ${y+16}v13M${x+6} ${y+16}v13M${x+12} ${y+14}v14" stroke="#6b4a2e" stroke-width="2"/><text class="lbl" x="${x}" y="${y-34}" text-anchor="middle">最大的榕樹</text></g>`}
+draw();
+const NUDGE={P04:[-38,12],P05:[6,0],P06:[-24,6],P07:[-24,10],P12:[-28,20],P17:[-20,0],P18:[-20,0],P19:[-20,0],P23:[-20,0]};
+P.forEach(p=>{const n=NUDGE[p.id];if(n){const[u,v]=pr(p.x,p.y);[p.x,p.y]=unpr(u+n[0],v+n[1])}});
+/* 北側樹列的圖釘原本壓到東邊馬路上，往校內收 */
+P.forEach(p=>{const[u,v]=pr(p.x,p.y);if(v<100&&u>540)[p.x,p.y]=unpr(540+(u-540)*.78,v+12)});
+if(EDIT&&EDIT.pins)P.forEach(p=>{const q=EDIT.pins[p.id];if(q)[p.x,p.y]=unpr(q[0],q[1])});
+const P0=Object.fromEntries(P.map(p=>[p.id,pr(p.x,p.y).map(n=>Math.round(n))]));
+const drawTrees=()=>{document.getElementById("trees").innerHTML=[...P].sort((a,b)=>pr(a.x,a.y)[1]-pr(b.x,b.y)[1]).map(tree).join("")};
+drawTrees();
+
+/* ---- 小探險家 ---- */
+const me={x:440,y:422,tx:null,ty:null,face:1,step:0};
+const meG=document.getElementById("me");
+function drawMe(){
+  const[x,y]=pr(me.x,me.y),b=Math.sin(me.step)*2,f=me.face;
+  meG.innerHTML=`<ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="rgba(0,0,0,.25)"/><g transform="translate(${x.toFixed(1)},${(y+b*.4).toFixed(1)}) scale(${f*.7},.7)">
+  <rect x="-5" y="-14" width="4" height="12" rx="2" fill="#2d4a7a" transform="rotate(${b*6},-3,-14)"/><rect x="1" y="-14" width="4" height="12" rx="2" fill="#2d4a7a" transform="rotate(${-b*6},3,-14)"/>
+  <rect x="-8" y="-30" width="16" height="18" rx="5" fill="#ffffff" stroke="#2d4a7a" stroke-width="1.5"/><rect x="-10" y="-30" width="6" height="14" rx="3" fill="#f2b705"/>
+  <circle cx="0" cy="-38" r="9" fill="#f6d2b0"/><path d="M-9 -40q1-10 9-10t9 10q-4-5-9-5t-9 5z" fill="#2b2420"/><circle cx="3" cy="-38" r="1.4" fill="#14322a"/><path d="M1 -34q2 1.5 4 0" stroke="#a5452f" stroke-width="1.2" fill="none"/></g>`;
+}
+drawMe();
+const walk=(x,y)=>inPoly(x,y,CAMPUS_S)&&!NOWALK.some(a=>inPoly(x,y,a))&&!L.some(o=>o.t==="bld"&&o.z>8&&inPoly(x,y,o.poly));
+/* 找路：8px 格子上的 A*，繞過建築 */
+const G=8,GW=Math.ceil(1010/G),GH=Math.ceil(810/G),OK=new Uint8Array(GW*GH);
+const rebuildGrid=()=>{for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)OK[j*GW+i]=walk(i*G+G/2,j*G+G/2)?1:0};rebuildGrid();
+function path(x0,y0,x1,y1){
+  const c=(x,y)=>[Math.max(0,Math.min(GW-1,Math.floor(x/G))),Math.max(0,Math.min(GH-1,Math.floor(y/G)))];
+  let[si,sj]=c(x0,y0),[ti,tj]=c(x1,y1);
+  if(!OK[tj*GW+ti]){let best=null,bd=1e9;for(let j=Math.max(0,tj-8);j<=Math.min(GH-1,tj+8);j++)for(let i=Math.max(0,ti-8);i<=Math.min(GW-1,ti+8);i++)if(OK[j*GW+i]){const d=(i-ti)**2+(j-tj)**2;if(d<bd){bd=d;best=[i,j]}}if(!best)return[];[ti,tj]=best}
+  const N=GW*GH,g=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),open=[[0,sj*GW+si]];g[sj*GW+si]=0;
+  const D=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];let n=0;
+  while(open.length&&n++<20000){let bi=0;for(let k=1;k<open.length;k++)if(open[k][0]<open[bi][0])bi=k;const[,id]=open.splice(bi,1)[0];
+    if(id===tj*GW+ti)break;const i=id%GW,j=(id-i)/GW;
+    for(const[di,dj,w]of D){const a=i+di,b=j+dj;if(a<0||b<0||a>=GW||b>=GH||!OK[b*GW+a])continue;const nid=b*GW+a,ng=g[id]+w;if(ng<g[nid]){g[nid]=ng;from[nid]=id;open.push([ng+Math.hypot(a-ti,b-tj),nid])}}}
+  const out=[];let id=tj*GW+ti;if(from[id]<0&&id!==sj*GW+si)return[];
+  while(id>=0&&id!==sj*GW+si){const i=id%GW;out.unshift([i*G+G/2,(id-i)/GW*G+G/2]);id=from[id]}
+  return out.filter((p,k)=>k%3===2||k===out.length-1);
+}
+let route=[];
+const goWalk=(x,y)=>{route=path(me.x,me.y,x,y);me.tx=null};
+
+/* ---- 鏡頭：拖曳、縮放 ---- */
+function vb(list,pad){const c=list.map(p=>pr(p[0],p[1])),xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);return{x:Math.min(...xs)-pad,y:Math.min(...ys)-pad-50,w:Math.max(...xs)-Math.min(...xs)+pad*2,h:Math.max(...ys)-Math.min(...ys)+pad*2+50}}
+const VA={x:0,y:-80,w:1024,h:848},VP=vb(P.map(p=>[p.x,p.y]),60);VP.y-=70;VP.h+=70;
+let cam={...VP},anim=null;
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const clampCam=()=>{const X0=-30,X1=1054,Y0=-90,Y1=800;if(cam.w>=X1-X0)cam.x=(X0+X1-cam.w)/2;else cam.x=Math.min(Math.max(cam.x,X0),X1-cam.w);if(cam.h>=Y1-Y0)cam.y=(Y0+Y1-cam.h)/2;else cam.y=Math.min(Math.max(cam.y,Y0),Y1-cam.h)};
+let vbPend=0;const apply=()=>{clampCam();if(vbPend)return;vbPend=requestAnimationFrame(()=>{vbPend=0;svg.setAttribute("viewBox",`${cam.x.toFixed(1)} ${cam.y.toFixed(1)} ${cam.w.toFixed(1)} ${cam.h.toFixed(1)}`)})};
+function fit(t){const r=svg.getBoundingClientRect(),ar=r.width/r.height;let w=t.w,h=t.h;if(w/h<ar)w=h*ar;else h=w/ar;return{x:t.x+(t.w-w)/2,y:t.y+(t.h-h)/2,w,h}}
+function goTo(t,ms){cancelAnimationFrame(anim);t=fit(t);const s={...cam},t0=performance.now();ms=reduce?0:(ms??450);
+  const st=n=>{const k=ms?Math.min(1,(n-t0)/ms):1,e=k<.5?2*k*k:1-(-2*k+2)**2/2;for(const q of["x","y","w","h"])cam[q]=s[q]+(t[q]-s[q])*e;apply();if(k<1)anim=requestAnimationFrame(st)};anim=requestAnimationFrame(st)}
+cam=fit(VP);{const r=svg.getBoundingClientRect();if(r.width&&r.height>r.width*.9){const h=Math.min(VP.h,520)*.75,w=h*r.width/r.height;cam={x:VP.x+VP.w/2-w/2,y:VP.y+VP.h/2-h/2,w,h}}}apply();
+new ResizeObserver(()=>{const c={...cam};cam=fit(c);apply()}).observe(svg);
+const toWorldSvg=(cx,cy)=>{const r=svg.getBoundingClientRect();return[cam.x+(cx-r.left)/r.width*cam.w,cam.y+(cy-r.top)/r.height*cam.h]};
+function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}
+  const nw=Math.min(Math.max(cam.w*f,VA.w*.12),VA.w*1.4),k=nw/cam.w,[px,py]=toWorldSvg(cx,cy);
+  cam={x:px-(px-cam.x)*k,y:py-(py-cam.y)*k,w:nw,h:cam.h*k};apply()}
+svg.addEventListener("wheel",e=>{e.preventDefault();cancelAnimationFrame(anim);zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+const ptrs=new Map();let moved=0,pinch0=null;
+let downTree=null;
+svg.addEventListener("pointerdown",e=>{downTree=e.target.closest(".tree")?.dataset.id||null;svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;cancelAnimationFrame(anim);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
+svg.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+  if(ptrs.size===1){const r=svg.getBoundingClientRect(),dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);if(moved>6)svg.classList.add("drag");cam.x-=dx/r.width*cam.w;cam.y-=dy/r.height*cam.h;apply()}
+  p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2&&pinch0){moved=99;const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch0.d/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch0.d=d}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;svg.classList.remove("drag")};
+svg.addEventListener("pointerup",e=>{const tap=moved<=6&&ptrs.size===1;up(e);if(!tap||editing)return;
+  if(downTree){open(downTree);return}
+  const[u,v]=toWorldSvg(e.clientX,e.clientY),[wx,wy]=unpr(u,v);
+  if(inPoly(wx,wy,CAMPUS_S)){goWalk(wx,wy);gpsOff()}});
+svg.addEventListener("pointercancel",up);
+$("zAll").onclick=()=>goTo(VA);$("zPlant").onclick=()=>goTo(VP);
+$("zin").onclick=()=>zoomAt(.75);$("zout").onclick=()=>zoomAt(1.33);
+
+/* ---- 走路：方向鍵、WASD、按鈕、點地面 ---- */
+const held=new Set();
+const DIR={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+const KEY={ArrowUp:"u",ArrowDown:"d",ArrowLeft:"l",ArrowRight:"r",w:"u",s:"d",a:"l",d:"r",W:"u",S:"d",A:"l",D:"r"};
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea")||$("lb").classList.contains("on"))return;const k=KEY[e.key];if(k){e.preventDefault();held.add(k);gpsOff()}});
+addEventListener("keyup",e=>{const k=KEY[e.key];if(k)held.delete(k)});
+document.querySelectorAll(".pad button").forEach(b=>{const d=b.dataset.d;
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(d);gpsOff()});
+  ["pointerup","pointercancel","pointerleave"].forEach(t=>b.addEventListener(t,()=>held.delete(d)))});
+let last=performance.now(),nearId=null,shown=new Set();
+function tick(n){
+  if(document.hidden){last=n;requestAnimationFrame(tick);return}
+  const dt=Math.min(.05,(n-last)/1000);last=n;
+  let sx=0,sy=0;held.forEach(k=>{sx+=DIR[k][0];sy+=DIR[k][1]});
+  let wx=0,wy=0,moving=false;
+  if(sx||sy){const l=Math.hypot(sx,sy),u=unpr(o0[0]+sx/l,o0[1]+sy/l*1.4),q=Math.hypot(u[0],u[1]);wx=u[0]/q;wy=u[1]/q;me.tx=null;route=[]}
+  else if(route.length){const[rx,ry]=route[0],dx=rx-me.x,dy=ry-me.y,d=Math.hypot(dx,dy);if(d<3){route.shift()}else{wx=dx/d;wy=dy/d}}
+  else if(me.tx!=null){const dx=me.tx-me.x,dy=me.ty-me.y,d=Math.hypot(dx,dy);if(d<2)me.tx=null;else{wx=dx/d;wy=dy/d}}
+  if(wx||wy){const sp=(route.length?110:70)*dt,nx=me.x+wx*sp,ny=me.y+wy*sp;
+    if(route.length||walk(nx,ny)||!walk(me.x,me.y)){me.x=nx;me.y=ny}else if(walk(nx,me.y))me.x=nx;else if(walk(me.x,ny))me.y=ny;else me.tx=null;
+    moving=true;me.step+=dt*14;const s=pr(me.x+wx,me.y+wy)[0]-pr(me.x,me.y)[0];if(Math.abs(s)>.05)me.face=s>0?1:-1;
+    follow()}
+  if(moving||gpsOn)drawMe();
+  checkNear();
+  fairyTick(n,moving);
+  requestAnimationFrame(tick);
+}
+function follow(){const[x,y]=pr(me.x,me.y),mx=cam.w*.25,my=cam.h*.25;
+  if(x<cam.x+mx)cam.x=x-mx;if(x>cam.x+cam.w-mx)cam.x=x-cam.w+mx;if(y-30<cam.y+my)cam.y=y-30-my;if(y>cam.y+cam.h-my)cam.y=y-cam.h+my;apply()}
+function checkNear(){
+  let best=null,bd=26;P.forEach(p=>{const d=Math.hypot(p.x-me.x,p.y-me.y);if(d<bd){bd=d;best=p}});
+  const id=best?best.id:null;if(id===nearId)return;
+  if(nearId)$("t"+nearId)?.classList.remove("near");nearId=id;drawEggs();
+  const t=$("toast");
+  if(best){visited.add(id);if(visited.size>=10)badge("walk");$("t"+id).classList.add("near");$("toastT").textContent=`你走到了 ${id} ${best.name}！`;t.classList.add("on");
+    if(!shown.has(id)){shown.add(id);say.textContent=`你走到 ${best.name.replace(/（.*）/,"")} 旁邊了，點「看看這棵」打開植物卡吧！`}}
+  else t.classList.remove("on");
+}
+$("toastB").onclick=()=>nearId&&open(nearId);
+follow();
+requestAnimationFrame(tick);
+
+/* ---- 祥の植物仙子：像小精靈繞著小探險家飛（正面＝打招呼、3-4側＝介紹植物、側面＝移動、背面＝往前帶路） ---- */
+const FZ={front:"fairy/front.png",q34:"fairy/q34.png",side:"fairy/side.png",back:"fairy/back.png"};
+Object.values(FZ).forEach(u=>{const i=new Image();i.src=u});
+const fEl=$("fairy"),gImg=$("gimg"),fSh=$("fshadow");
+const fy={pose:"front",x:null,y:null,t:0,lead:false,wave:performance.now()+3200,flip:1};
+function setPose(p){if(fy.pose!==p){fy.pose=p;fEl.src=FZ[p]}}
+function fairyTick(n,moving){
+  const dt=fy.t?Math.min(.05,(n-fy.t)/1000):0;fy.t=n;
+  if(fy.lead&&!route.length)fy.lead=false;
+  if(moving)setPose(fy.lead?"back":"side");
+  else if(fy.pose==="side"||fy.pose==="back")setPose(cur&&nearId===cur.id?"q34":"front");
+  const r=svg.getBoundingClientRect();if(!r.width)return;
+  const k=r.width/cam.w,[u,v]=pr(me.x,me.y),sx=(u-cam.x)*k,sy=(v-cam.y)*k,f=me.face;
+  const kid=34*k,h=Math.round(Math.max(18,Math.min(30,kid*.42)));      /* 小精靈：比照薩爾達的 Navi，只比小探險家的頭大一點（約身高四成），18～30px */
+  if(fEl.style.height!==h+"px")fEl.style.height=h+"px";
+  const w=fEl.offsetWidth||h*.5,head=sy-kid*.8,R=Math.max(14,kid*.42);
+  let tx,ty,flip=1,tilt=0,amp=1;
+  if(fy.pose==="side"){tx=sx-f*R;ty=head+h*.45;flip=f>0?-1:1;tilt=-f*8;amp=1.6}   /* 移動：在後上方追著飛，身體往前傾 */
+  else if(fy.pose==="back"){tx=sx+f*R;ty=head+h*.3;amp=1.3}                  /* 帶路：在前上方 */
+  else if(fy.pose==="q34"){tx=sx+R;ty=head+h*.6}                               /* 介紹：停在右肩旁 */
+  else{const a=n/1100;tx=sx+Math.cos(a)*R;ty=head+h*.4+Math.sin(a*2)*R*.35;flip=Math.sin(a)>0?-1:1} /* 平常：繞著頭邊飛 */
+  if(reduce&&fy.pose==="front"){tx=sx+R;ty=head+h*.5;flip=1}
+  if(fy.x==null||reduce){fy.x=tx;fy.y=ty}else{const q=Math.min(1,dt*4);fy.x+=(tx-fy.x)*q;fy.y+=(ty-fy.y)*q}
+  const bob=reduce?0:Math.sin(n/230)*2*amp,rot=reduce?0:tilt+Math.sin(n/310)*4+(n<fy.wave&&fy.pose==="front"?Math.sin(n/120)*6:0);
+  fEl.style.transform=`translate(${(fy.x-w/2).toFixed(1)}px,${(fy.y-h+bob).toFixed(1)}px) scaleX(${flip}) rotate(${rot.toFixed(1)}deg)`;
+  const gy=sy+2+(fy.y-head)*.15,sc=Math.max(.5,1-(sy-fy.y)/260);              /* 地上的小影子：飛越高越淡越小 */
+  fSh.style.transform=`translate(${(fy.x-6).toFixed(1)}px,${gy.toFixed(1)}px) scale(${sc.toFixed(2)})`;fSh.style.opacity=sc.toFixed(2);
+}
+
+/* ---- 我的位置（GPS） ---- */
+let gpsOn=false,watch=null;
+const msg=t=>{const m=$("msg");m.textContent=t;m.classList.add("on");clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove("on"),6000)};
+function gpsOff(){if(!gpsOn)return;gpsOn=false;$("loc").setAttribute("aria-pressed","false");if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;$("gpsg").innerHTML=""}
+$("loc").onclick=()=>{
+  if(gpsOn){gpsOff();return}
+  if(!navigator.geolocation){msg("這台裝置不支援定位。用方向鍵或點地面走走看吧！");return}
+  msg("正在找你的位置…");
+  try{watch=navigator.geolocation.watchPosition(pos=>{
+      const[x,y]=gps2map(pos.coords.latitude,pos.coords.longitude);
+      if(!inPoly(x,y,CAMPUS_S)){msg("你現在不在溪南國中校園裡。到學校再打開，小探險家就會跟著你走！");gpsOff();return}
+      gpsOn=true;$("loc").setAttribute("aria-pressed","true");me.x=x;me.y=y;me.tx=null;
+      const[u,v]=pr(x,y),acc=Math.min(80,(pos.coords.accuracy||10)*4*SC*.6);
+      $("gpsg").innerHTML=`<ellipse cx="${u}" cy="${v}" rx="${acc}" ry="${acc*SQ}" fill="rgba(60,140,255,.15)" stroke="rgba(60,140,255,.6)"/>`;
+      drawMe();follow();msg(`已定位，誤差約 ${Math.round(pos.coords.accuracy)} 公尺。`)},
+    err=>{gpsOff();msg(err.code===1?"沒有拿到定位權限。這個預覽頁的瀏覽器會擋定位；放上學校網站（https）後，在校園裡打開並允許定位就能用。":"暫時找不到位置，到戶外空曠處再試一次。")},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:15000})}catch(e){msg("這個預覽頁不能使用定位；放上學校網站後就能用。")}
+};
+
+/* ---- 植物卡、照片、題目 ---- */
+let got=new Set();
+try{got=new Set(JSON.parse(localStorage.getItem("xinan-plant-cards")||"[]"))}catch(e){}
+const save=()=>{try{localStorage.setItem("xinan-plant-cards",JSON.stringify([...got]))}catch(e){}};
+const cnt=$("cnt"),chips=$("chips"),card=$("card"),say=$("say");
+function marks(sel){
+  cnt.textContent=got.size;
+  P.forEach(p=>{const g=$("t"+p.id);g.classList.toggle("got",got.has(p.id));g.classList.toggle("sel",p.id===sel)});
+  chips.innerHTML=P.map(p=>`<button class="chip${got.has(p.id)?" got":""}" data-go="${p.id}" aria-current="${p.id===sel}">${p.id} ${p.name}${got.has(p.id)?" ✓":""}</button>`).join("");
+}
+const src=n=>`photos/IMG_${n}.jpg`,tsrc=n=>`photos/t/IMG_${n}.jpg`;
+function speak(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";u.rate=.95;s.speak(u)}catch(e){}}
+let cur=null;
+function open(id){
+  const p=P.find(q=>q.id===id);if(!p)return;cur=p;
+  const order=p.opts.map((o,i)=>i).sort(()=>Math.random()-.5);
+  setPose("q34");gImg.src=FZ.q34;
+  say.textContent=`這裡是 ${p.id}，${p.name.replace(/（.*）/,"")}。${p.story}`;
+  card.innerHTML=`<div class="no">${p.id}</div><h2>${p.name}</h2>
+   <div class="gal" id="gal">${p.ph.map((n,i)=>`<button data-i="${i}" aria-label="看大圖 IMG_${n}"><img src="${tsrc(n)}" alt="${p.name} 照片 IMG_${n}" loading="lazy"><span class="miss" hidden>IMG_${n}<br>照片待上傳</span></button>`).join("")}</div>
+   <div class="galnote">共 ${p.ph.length} 張照片，點照片看大圖</div>
+   <div class="treesay"><b>${p.name.replace(/（.*）|＋.*/g,"")}說：</b>${p.hi}</div>
+   <p>${p.intro}</p>
+   <div class="facts"><span>季節：${sTxt(p)}</span></div>
+   <div class="story">祥の植物仙子講古：${p.story}</div>
+   ${p.warn?`<div class="warn">${p.warn}</div>`:""}
+   <div class="mission"><b>觀察任務</b>${p.obs}<button class="btn sm" id="obsB" aria-pressed="${obsDone.has(p.id)}">${obsDone.has(p.id)?"已完成 ✓":"我完成了"}</button></div>
+   <div class="chat"><b>跟${p.name.replace(/（.*）|＋.*/g,"")}聊聊</b><div class="qs"><button class="btn sm" data-q="0">你是誰？</button><button class="btn sm" data-q="1">誰會來找你？</button><button class="btn sm" data-q="2">你什麼時候最漂亮？</button></div><div class="ans" id="ans" aria-live="polite"></div></div>
+   <div class="mail"><b>寫信給這棵樹</b><textarea id="letter" rows="2" maxlength="200" placeholder="想對它說什麼？"></textarea><button class="btn sm" id="send">寄出</button><div class="ans" id="reply" aria-live="polite"></div></div>
+   <div class="btns"><button class="btn" id="spk">聽祥の植物仙子說</button><button class="btn" id="goHere">帶我走過去</button></div>
+   ${eggNote(p)}
+   <div class="quiz"><h3>${got.has(p.id)?"已收集這張卡，再答一次也可以：":"小題目："}${p.q}</h3>
+   ${order.map(i=>`<button class="opt" data-i="${i}">${p.opts[i]}</button>`).join("")}</div>`;
+  card.querySelectorAll(".gal img").forEach(im=>{const bad=()=>{im.hidden=true;im.nextElementSibling.hidden=false};im.addEventListener("error",bad);if(im.complete&&!im.naturalWidth)bad()});
+  card.querySelectorAll(".gal button").forEach(b=>b.onclick=()=>lb(+b.dataset.i));
+  badge("first");
+  const nm=p.name.replace(/（.*）|＋.*/g,"");
+  const A3=[p.hi,p.who,p.s.length?`我${sTxt(p)}的時候最好看，${act(p,MON).length?"現在正是時候，快來看我！":"到時候記得來看我喔！"}`:(p.sNote||"我一年四季都綠綠的，每天都很好看！")];
+  card.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{$("ans").textContent=`${nm}：${A3[+b.dataset.q]}`});
+  $("obsB").onclick=()=>{obsDone.add(p.id);sv("xinan-obs",[...obsDone]);$("obsB").textContent="已完成 ✓";$("obsB").setAttribute("aria-pressed","true");if(obsDone.size>=5)badge("obs")};
+  const showReply=()=>{const L2=letters[p.id];if(L2)$("reply").textContent=`你寫：「${L2}」\n${nm}回信：親愛的同學，謝謝你的信！${p.who}下次經過時，記得${p.obs.replace(/。$/,"")}。`};
+  showReply();
+  $("send").onclick=()=>{const v=$("letter").value.trim();if(!v)return;letters[p.id]=v;sv("xinan-letters",letters);$("letter").value="";showReply();badge("mail")};
+  $("spk").onclick=()=>speak(say.textContent);
+  $("goHere").onclick=()=>{gpsOff();goWalk(p.x+6,p.y+10);fy.lead=true;const[x,y]=pr(p.x,p.y);goTo({x:Math.min(x,pr(me.x,me.y)[0])-120,y:Math.min(y,pr(me.x,me.y)[1])-140,w:Math.abs(x-pr(me.x,me.y)[0])+240,h:Math.abs(y-pr(me.x,me.y)[1])+220})};
+  card.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const ok=b.dataset.i==="0";card.querySelectorAll(".opt").forEach(x=>{if(x.dataset.i==="0")x.classList.add("ok")});
+    if(!ok)b.classList.add("no");
+    if(ok){got.add(p.id);save();checkCards();eggQuiz(p.id);say.textContent=`答對了！你收集到「${p.name}」植物卡，目前 ${got.size} / 23 張。`}
+    else say.textContent=`差一點！正確答案是「${p.opts[0]}」。再去找下一棵樹吧！`;
+    marks(p.id)});
+  marks(p.id);
+  if(matchMedia("(max-width:900px)").matches)document.querySelector(".side").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;const p=P.find(q=>q.id===b.dataset.go);open(p.id);const[x,y]=pr(p.x,p.y);goTo({x:x-330,y:y-260,w:660,h:460})});
+
+/* 大圖 */
+let li=0;
+function lb(i){if(!cur)return;li=(i+cur.ph.length)%cur.ph.length;const n=cur.ph[li],im=$("lbImg");
+  im.hidden=false;im.src=src(n);im.alt=`${cur.name} IMG_${n}`;im.onerror=()=>{im.hidden=true};
+  $("lbCap").textContent=`${cur.id} ${cur.name}　IMG_${n}（${li+1} / ${cur.ph.length}）`;$("lb").classList.add("on");$("lbClose").focus()}
+$("lbPrev").onclick=()=>lb(li-1);$("lbNext").onclick=()=>lb(li+1);
+$("lbClose").onclick=()=>$("lb").classList.remove("on");
+addEventListener("keydown",e=>{if(!$("lb").classList.contains("on"))return;if(e.key==="Escape")$("lb").classList.remove("on");if(e.key==="ArrowLeft")lb(li-1);if(e.key==="ArrowRight")lb(li+1)});
+
+/* ---- 季節：月份切換 ---- */
+const MN=["","一","二","三","四","五","六","七","八","九","十","十一","十二"];
+const seen=new Set();
+function setMonth(m){MON=(m+11)%12+1;$("mon").textContent=`${MN[MON]}月`;drawTrees();marks(cur?cur.id:"");
+  const now=P.filter(p=>act(p,MON).length&&!(p.s.length===1&&p.s[0][0]===1&&p.s[0][1]===12));
+  $("bloom").textContent=now.length?"這個月看點："+[...new Set(now.map(p=>p.name.replace(/（.*）|＋.*/g,"")+act(p,MON).map(s=>s[3]).join("")))].join("、"):"這個月大家都在休息長葉子";
+  seen.add(MON<3||MON===12?"冬":MON<6?"春":MON<9?"夏":"秋");if(seen.size>=4)badge("season")}
+$("mPrev").onclick=()=>setMonth(MON-1);$("mNext").onclick=()=>setMonth(MON+1);
+
+/* ---- 會動的小生命：蝴蝶、藏起來的螳螂、雲影 ---- */
+const life=$("life"),clouds=$("clouds");
+const BF=[{p:"P21",c:"#9ec3f0",o:0},{p:"P18",c:"#f6a742",o:2},{p:"P19",c:"#ffffff",o:4},{p:"P06",c:"#f4e04d",o:1}].map(b=>({...b,q:P.find(x=>x.id===b.p)}));
+function mantis(){const q=P.find(x=>x.id==="P16"),[x,y]=pr(q.x,q.y);const X=x+7,Y=y-30;
+  return `<g id="mantis" style="cursor:pointer" aria-label="綠色螳螂"><circle cx="${X}" cy="${Y}" r="14" fill="transparent"/><path d="M${X-6} ${Y+4}l10-9" stroke="#7fd34e" stroke-width="3" stroke-linecap="round"/><circle cx="${X+5}" cy="${Y-6}" r="2.4" fill="#7fd34e"/><path d="M${X+3} ${Y-3}l3 4M${X+1} ${Y-1}l-1 5M${X-2} ${Y+1}l-3 4M${X} ${Y+1}l2 5" stroke="#6cc23c" stroke-width="1.3" stroke-linecap="round"/></g>`}
+/* 效能：小生命只建一次，之後只改 transform；約 30fps，畫面不在視窗內、分頁隱藏或拖曳中就暫停 */
+life.innerHTML=BF.map((b,i)=>`<g class="bf" data-i="${i}" style="cursor:pointer"><circle r="10" fill="transparent"/><ellipse class="wl" cy="0" rx="3" ry="4" fill="${b.c}" stroke="#333" stroke-width=".6"/><ellipse class="wr" cy="0" rx="3" ry="4" fill="${b.c}" stroke="#333" stroke-width=".6"/><rect x="-.6" y="-3" width="1.2" height="6" fill="#333"/></g>`).join("")+mantis();
+clouds.innerHTML=[0,1].map(()=>`<ellipse rx="120" ry="40" fill="rgba(30,60,60,.08)"/>`).join("");
+const bfEl=[...life.querySelectorAll(".bf")].map(g=>({g,l:g.querySelector(".wl"),r:g.querySelector(".wr")})),clEl=[...clouds.children];
+let lifeVis=true,lastL=0;
+new IntersectionObserver(e=>{lifeVis=e[0].isIntersecting}).observe(svg);
+function tickLife(n){
+  const t=n/1000;
+  BF.forEach((b,i)=>{const[x,y]=pr(b.q.x,b.q.y),a=t*1.3+b.o,X=x+Math.cos(a)*22,Y=y-34+Math.sin(a*1.7)*9,w=Math.abs(Math.sin(t*14+i))*5+1,E=bfEl[i];
+    E.g.setAttribute("transform",`translate(${X.toFixed(1)},${Y.toFixed(1)})`);E.l.setAttribute("rx",w.toFixed(1));E.l.setAttribute("cx",(-w/2).toFixed(1));E.r.setAttribute("rx",w.toFixed(1));E.r.setAttribute("cx",(w/2).toFixed(1))});
+  const W=VA.w;clEl.forEach((c,i)=>{const x=VA.x+((t*12+i*W*.55)%(W*1.3))-W*.15,y=VA.y+VA.h*(.35+i*.3);c.setAttribute("transform",`translate(${x.toFixed(0)},${y.toFixed(0)})`)});
+}
+
+/* ---- 調整模式：Chris 自己拖邊界、圖釘、榕樹、地名 ---- */
+let editing=false,drag=null,lastTapV={i:-1,t:0};
+function drawEdit(){const g=$("edit");if(!editing){g.innerHTML="";return}
+  const r=Math.max(5,cam.w/110);
+  let h=CAMPUS.map((p,i)=>{const q=CAMPUS[(i+1)%CAMPUS.length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
+    return `<g class="eh" data-k="m" data-i="${i}" style="cursor:copy"><circle cx="${mx}" cy="${my}" r="${r*.8}" fill="#fff" stroke="#14322a" stroke-width="1.2" opacity=".85"/><path d="M${mx-r*.45} ${my}h${r*.9}M${mx} ${my-r*.45}v${r*.9}" stroke="#14322a" stroke-width="1.4"/></g>`}).join("");
+  h+=CAMPUS.map((p,i)=>`<circle class="eh" data-k="v" data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="${r}" fill="#f2b705" stroke="#14322a" stroke-width="2" style="cursor:move"/>`).join("");
+  g.innerHTML=h}
+function setEdit(on){editing=on;$("edBtn").setAttribute("aria-pressed",on);$("edp").classList.toggle("on",on);$("box").classList.toggle("editing",on);$("edOut").hidden=true;if(on){gpsOff();route=[];held.clear()}drawEdit()}
+$("edBtn").onclick=()=>setEdit(!editing);
+const snapshot=()=>({campus:CAMPUS.map(p=>p.map(Math.round)),ban:BAN.map(Math.round),lm:LM.map(([n,x,y])=>[n,Math.round(x),Math.round(y)]),pins:Object.fromEntries(P.map(p=>[p.id,pr(p.x,p.y).map(Math.round)]).filter(([id,q])=>q[0]!==P0[id][0]||q[1]!==P0[id][1]))});
+let before=null;
+$("edBtn").addEventListener("click",()=>{if(editing)before=JSON.stringify(snapshot())});
+const applyAll=()=>{CAMPUS_S=CAMPUS.map(p=>unpr(p[0],p[1]));rebuildGrid();drawCamp();drawLM();drawBan();drawTrees();marks(cur?cur.id:"");drawEdit()};
+$("edDone").onclick=()=>{const d=snapshot(),t=JSON.stringify(d);try{localStorage.setItem("xinan-edit",t)}catch(e){}
+  applyAll();const o=$("edOut");o.value="校園植物地圖調整座標："+t;o.hidden=false;o.select();
+  const ok=()=>msg("已存好，也複製起來了。把這段貼給 Claude，我就會寫進正式版。");
+  if(navigator.clipboard)navigator.clipboard.writeText(o.value).then(ok,()=>msg("已存好。請手動全選下面的文字複製，貼給 Claude。"));else msg("已存好。請手動全選下面的文字複製，貼給 Claude。")};
+$("edCancel").onclick=()=>{if(before){const b=JSON.parse(before);CAMPUS=b.campus;BAN=b.ban;LM=b.lm;P.forEach(p=>{const q=b.pins[p.id]||P0[p.id];[p.x,p.y]=unpr(q[0],q[1])});applyAll()}setEdit(false)};
+$("edReset").onclick=()=>{if(!confirm("把邊界、圖釘、榕樹、地名都還原成原本的位置？"))return;CAMPUS=JSON.parse(JSON.stringify(CAMPUS0));BAN=[...BAN0];LM=JSON.parse(JSON.stringify(LM0));
+  P.forEach(p=>{const q=P0[p.id];[p.x,p.y]=unpr(q[0],q[1])});try{localStorage.removeItem("xinan-edit")}catch(e){}applyAll();msg("已還原。")};
+svg.addEventListener("pointerdown",e=>{if(!editing||ptrs.size>0)return;const t=e.target;let d=null;
+  const eh=t.closest(".eh"),tr=t.closest(".tree"),bb=t.closest(".bigban"),lm=t.closest(".lm");
+  if(eh&&eh.dataset.k==="m"){const i=+eh.dataset.i,q=CAMPUS[(i+1)%CAMPUS.length],p=CAMPUS[i];CAMPUS.splice(i+1,0,[(p[0]+q[0])/2,(p[1]+q[1])/2]);drawCamp();drawEdit();d={k:"v",i:i+1}}
+  else if(eh){const i=+eh.dataset.i,n=performance.now();if(lastTapV.i===i&&n-lastTapV.t<400&&CAMPUS.length>3){CAMPUS.splice(i,1);drawCamp();drawEdit();lastTapV={i:-1,t:0};e.stopImmediatePropagation();e.preventDefault();return}lastTapV={i,t:n};d={k:"v",i}}
+  else if(tr)d={k:"p",id:tr.dataset.id};else if(bb)d={k:"b"};else if(lm)d={k:"l",i:+lm.dataset.i};
+  if(!d)return;drag=d;svg.setPointerCapture(e.pointerId);e.stopImmediatePropagation();e.preventDefault()},true);
+svg.addEventListener("pointermove",e=>{if(!drag)return;e.stopImmediatePropagation();const[u,v]=toWorldSvg(e.clientX,e.clientY);
+  if(drag.k==="v"){CAMPUS[drag.i]=[u,v];drawCamp();drawEdit()}
+  else if(drag.k==="p"){const p=P.find(q=>q.id===drag.id);[p.x,p.y]=unpr(u,v+0);drawTrees();marks(cur?cur.id:"")}
+  else if(drag.k==="b"){BAN=[u,v];drawBan()}else if(drag.k==="l"){LM[drag.i][1]=u;LM[drag.i][2]=v;drawLM()}},true);
+const endDrag=e=>{if(!drag)return;drag=null;e.stopImmediatePropagation();CAMPUS_S=CAMPUS.map(p=>unpr(p[0],p[1]))};
+svg.addEventListener("pointerup",endDrag,true);svg.addEventListener("pointercancel",endDrag,true);
+const tickL=n=>{if(!reduce&&lifeVis&&!document.hidden&&!ptrs.size&&n-lastL>33){lastL=n;tickLife(n)}requestAnimationFrame(tickL)};tickLife(0);requestAnimationFrame(tickL);
+svg.addEventListener("pointerdown",e=>{if(e.target.closest(".bigban"))lifeTap="g";else if(e.target.closest("#mantis"))lifeTap="m";else if(e.target.closest(".bf"))lifeTap="b";else lifeTap=null},true);
+let lifeTap=null;
+svg.addEventListener("pointerup",()=>{if(moved>6||!lifeTap)return;
+  if(lifeTap==="g"){say.textContent="這是警衛室旁邊全校最大的榕樹！每天早上第一個跟大家說早安的就是它。它的植物卡還在準備中，下次來看看。"}
+  else if(lifeTap==="m"){say.textContent="哇！你找到藏在澳洲茶樹裡的綠色螳螂了！牠的綠色身體就是最好的隱身衣。";badge("mantis")}
+  else{say.textContent="這是蝴蝶！牠們會來喝花蜜，順便幫植物傳花粉。哪幾棵樹附近蝴蝶最多？";badge("bf")}lifeTap=null},true);
+
+/* ---- 徽章（參考 Seek 的挑戰徽章） ---- */
+const BD={first:["初次見面","打開第一張植物卡"],c5:["植物新手","收集 5 張植物卡"],c12:["植物達人","收集 12 張植物卡"],c23:["植物博士","收集全部 23 張植物卡"],walk:["校園探險家","走到 10 棵不同的樹旁邊"],obs:["小小觀察家","完成 5 個觀察任務"],mail:["小郵差","寫一封信給樹"],mantis:["螳螂偵探","在地圖上找到藏起來的螳螂"],bf:["追蝶人","點到一隻飛舞的蝴蝶"],season:["四季旅人","用月份切換看過春夏秋冬"]};
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const badges=new Set(ld("xinan-badges","[]")),obsDone=new Set(ld("xinan-obs","[]")),visited=new Set(),letters=ld("xinan-letters","{}");
+function badge(k){if(badges.has(k))return;badges.add(k);sv("xinan-badges",[...badges]);$("bcnt").textContent=badges.size;
+  const b=$("pop");b.innerHTML=`<b>獲得徽章：${BD[k][0]}</b><span>${BD[k][1]}</span>`;b.classList.add("on");clearTimeout(b.t);b.t=setTimeout(()=>b.classList.remove("on"),3500)}
+function checkCards(){if(got.size>=5)badge("c5");if(got.size>=12)badge("c12");if(got.size>=23)badge("c23")}
+$("bcnt").textContent=badges.size;
+
+/* ---- 彩蛋：平常每天 2 顆銀蛋＋1 顆金蛋（只給徽章）；聖誕週每天 1 個禮物盒，要到樹下看「仙子聖誕卡」暗號才打得開（領實體獎） ---- */
+Object.assign(BD,{silver10:["銀蛋收藏家","收集 10 顆銀蛋"],gold5:["金蛋獵人","解謎找到 5 顆金蛋"],xmas:["聖誕探險家","聖誕週打開 3 個禮物盒"]});
+const pad2=n=>String(n).padStart(2,"0"),now=new Date();
+const XPREV=location.hash==="#xmas-preview";
+const TODAY=XPREV?"2026-12-22":`${now.getFullYear()}-${pad2(now.getMonth()+1)}-${pad2(now.getDate())}`;
+/* 聖誕週：日期 → [樹, 樹上聖誕卡的暗號]。學校 12/22 早上把 5 張手寫卡掛好，暗號只有當天有效 */
+const XMAS={"2026-12-22":["P01","雪花"],"2026-12-23":["P05","鈴鐺"],"2026-12-24":["P14","星星"],"2026-12-25":["P16","麋鹿"],"2026-12-26":["P03","禮物"]};
+const XNEED=3,XT=XMAS[TODAY]?XMAS[TODAY][0]:null,SECRET="xinan-fairy-2026";
+const RID={P01:"我有長長的鬍子垂到地上，在餐廳前面陪大家乘涼。",P02:"我住在水裡，白天開花、傍晚就把花收起來睡覺。",P03:"揉一揉我的葉子有樟腦味；我是餐廳後面那棵樹幹有洞的老樹。",P04:"我是小鳥送來的種子，現在住在別的大樹身上。",P05:"我是臺灣特有種，一年會換上四種顏色。",P06:"我個子矮矮的，白色小花的香味卻能飄很遠。",P07:"我的葉子每片都長得不一樣，樹皮還能拿來造紙。",P09:"我的果子紅紅酸酸，維生素C多到出名。",P10:"畢業季一到，我就把整棵樹點成火紅色。",P11:"商人幫我取了一個會發財的名字。",P12:"我的葉子大得像扇子，冬天變紅才掉下來。",P13:"冬天快結束時，我會開滿粉紅色的花。",P14:"夏天我會下起一場黃金雨。",P15:"我的針葉五根綁一束，隔壁鄰居的樹皮像一層層的紙。",P16:"我的樹皮像一層層的紙，還住著一位綠色的房客。",P17:"傳說月亮上也有一棵我，有個人一直在砍我。",P18:"我看起來是一大球紅花，其實是很多小花聚在一起。",P19:"我被剪成圓圓的球，金黃色的果子有毒不能吃。",P20:"春天我開滿淡紫色小花，名字唸起來有點可憐。",P21:"我的種子會偷偷黏在你的褲管上，蝴蝶最愛我的花。",P22:"我是梅樹的鄰居，葉子靠近葉柄的地方有三條明顯的脈。",P23:"我是校園裡第二棵五葉松，住在桂花和仙丹花旁邊。"};
+const fnv=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h};
+const code6=t=>{let h=fnv(t+"|"+SECRET),h2=fnv(SECRET+"|"+t),a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",o="";for(let i=0;i<6;i++){o+=a[(i<3?h:h2)%32];if(i<3)h=Math.floor(h/32);else h2=Math.floor(h2/32)}return o};
+/* 今天的蛋：依日期算，每台裝置都一樣；避開 P08 胡蜂巢 */
+const POOL=P.map(p=>p.id).filter(id=>id!=="P08");
+const pick=(k,ex)=>{let i=fnv(TODAY+"|"+k)%POOL.length;while(ex.includes(POOL[i]))i=(i+1)%POOL.length;return POOL[i]};
+const GOLD=XT||pick("g",[]),SIL=[];SIL.push(pick("s1",[GOLD]));SIL.push(pick("s2",[GOLD,SIL[0]]));
+let EGG=ld("xinan-eggs","{}");const ER=()=>EGG[TODAY]||(EGG[TODAY]={s:[],g:0,x:0});
+const eggSave=()=>sv("xinan-eggs",EGG);
+const tot=k=>Object.values(EGG).reduce((a,e)=>a+(k==="s"?e.s.length:e[k]||0),0);
+const xCount=()=>Object.keys(XMAS).filter(d=>EGG[d]&&EGG[d].x).length;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const pn=id=>P.find(p=>p.id===id).name.replace(/（.*）|＋.*/g,"");
+function eggSvg(x,y,t){
+  if(t==="x")return `<g transform="translate(${x},${y})"><rect x="-9" y="-16" width="18" height="15" rx="2" fill="#c8553d" stroke="#fffdf3" stroke-width="1.5"/><rect x="-1.5" y="-16" width="3" height="15" fill="#f2c230"/><path d="M0 -16q-7 -7 -8 -1q4 2 8 1q4 1 8 -1q-1 -6 -8 1z" fill="#f2c230"/></g>`;
+  const c=t==="g"?["#f6d04d","#c99a12"]:["#eef2f6","#9aa8b6"];
+  return `<g transform="translate(${x},${y})"><ellipse cx="0" cy="-9" rx="7" ry="9" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><ellipse cx="-2.5" cy="-12" rx="2" ry="3" fill="#fff" opacity=".8"/><path d="M9 -18l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z" fill="#fffbe0" class="spk"/></g>`;
+}
+function drawEggs(){const e=ER(),g=$("eggg");if(!g)return;let o="";
+  const at=(id,t)=>{const p=P.find(q=>q.id===id),[x,y]=pr(p.x,p.y);o+=eggSvg(x+14,y-10,t)};
+  SIL.forEach(id=>{if(!e.s.includes(id))at(id,"s")});
+  if(nearId===GOLD||(cur&&cur.id===GOLD&&nearId===GOLD)){if(XT?!e.x:!e.g)at(GOLD,XT?"x":"g")}
+  g.innerHTML=o}
+function eggPanel(){const e=ER(),b=$("eggs"),d=TODAY.slice(5).replace("-","/");b.classList.toggle("xm",!!XT);
+  const sil=`<div class="row"><svg class="ic" viewBox="-10 -20 24 22">${eggSvg(0,0,"s")}</svg><div><b>銀蛋 ${e.s.length}/2</b>：地圖上閃亮的銀蛋，帶小探險家走過去、答對那棵樹的小題目就拿到。</div></div>`;
+  const gold=XT?`<div class="row"><svg class="ic" viewBox="-10 -20 20 22">${eggSvg(0,0,"x")}</svg><div><b>聖誕禮物盒 ${e.x?"已打開 ✓":"還沒打開"}</b>
+    <div class="riddle">祥の植物仙子的謎語：${RID[XT]}</div>到學校找到這棵樹，樹上掛著仙子的聖誕卡，把卡上的暗號輸入這棵樹的植物卡。</div></div>
+    <div class="tot">聖誕週已打開 ${xCount()}/5 個，打開 ${XNEED} 個就能領聖誕獎狀。</div>${xCount()>=XNEED?`<button class="btn main" id="awB">領取聖誕獎狀</button>`:""}`
+   :`<div class="row"><svg class="ic" viewBox="-10 -20 24 22">${eggSvg(0,0,"g")}</svg><div><b>金蛋 ${e.g?"找到了 ✓":"還沒找到"}</b><div class="riddle">祥の植物仙子的謎語：${RID[GOLD]}</div>猜出是哪棵樹，走到它旁邊，金蛋就會出現；再答對小題目就是你的。</div></div>`;
+  b.innerHTML=`<h2>${XT?"聖誕彩蛋":"今日彩蛋"}（${d}）</h2>${sil}${gold}<div class="tot">累積：銀蛋 ${tot("s")} 顆、金蛋 ${tot("g")} 顆。每天換新的位置喔！${XPREV?"（聖誕週預覽模式）":""}</div>`;
+  $("awB")&&($("awB").onclick=award)}
+function eggNote(p){const e=ER();let o="";
+  if(SIL.includes(p.id))o+=e.s.includes(p.id)?`<span class="ok">這棵樹的銀蛋你今天拿到了 ✓</span>`:`<span>這棵樹上有一顆<b>銀蛋</b>！答對下面的小題目就能拿到。</span>`;
+  if(!XT&&p.id===GOLD&&nearId===p.id)o+=e.g?`<span class="ok">你解開謎語，拿到今天的金蛋了 ✓</span>`:`<span>你解開仙子的謎語了！這裡藏著今天的<b>金蛋</b>，答對下面的小題目就是你的。</span>`;
+  if(XT&&p.id===XT)o+=e.x?`<span class="ok">今天的聖誕禮物盒打開了 ✓</span>`:`<span>這裡有今天的<b>聖誕禮物盒</b>！到樹下找仙子的聖誕卡，輸入卡上的暗號：</span><div class="btns" style="margin:0"><input id="xcode" maxlength="6" aria-label="聖誕卡暗號" placeholder="兩個字"><button class="btn main" id="xgo">打開</button></div><span id="xmsg" role="status"></span>`;
+  return o?`<div class="eggnote">${o}</div>`:""}
+function eggQuiz(id){const e=ER();let t="";
+  if(SIL.includes(id)&&!e.s.includes(id)){e.s.push(id);t=`你拿到一顆銀蛋！今天 ${e.s.length}/2 顆。`;if(tot("s")>=10)badge("silver10")}
+  if(!XT&&id===GOLD&&!e.g){if(nearId===id){e.g=1;t+=`哇！你解開謎語，找到今天的金蛋了！`;if(tot("g")>=5)badge("gold5")}else t+=`今天的金蛋就在這棵樹！先帶小探險家走到樹旁邊，再答一次。`}
+  if(t){eggSave();setTimeout(()=>{say.textContent=t;eggPanel();drawEggs()},30)}}
+document.addEventListener("click",ev=>{if(ev.target.id!=="xgo")return;const v=$("xcode").value.trim(),e=ER();
+  if(v===XMAS[TODAY][1]){e.x=1;eggSave();if(xCount()>=XNEED)badge("xmas");eggPanel();drawEggs();open(XT);say.textContent=`禮物盒打開了！聖誕快樂！聖誕週已打開 ${xCount()}/5 個${xCount()>=XNEED?"，可以領聖誕獎狀了":""}。`}
+  else $("xmsg").textContent="暗號不對喔！要到樹下找仙子的聖誕卡，卡上寫的兩個字才是暗號。"});
+/* 聖誕獎狀：填班級座號姓名 → 驗證碼（由姓名＋班級＋座號＋密鑰算出，抄別人的不能用） */
+function award(){const a=ld("xinan-award","null"),w=$("awardIn");
+  const show=a=>{w.innerHTML=`<div class="cert"><img src="fairy/front.png" alt="祥の植物仙子"><h3>聖誕探險家</h3><p>${esc(a.cls)} 班 ${esc(a.seat)} 號 <b>${esc(a.name)}</b><br>在 2026 溪南國中聖誕週，找到仙子藏的 ${xCount()} 個禮物盒。</p><div>驗證碼</div><div class="code">${a.code}</div><p style="font-size:13px">請截圖或帶著這個畫面到校長室兌換小禮物。<br>角色經張祥宜校長同意使用</p></div><button class="btn main" id="awC">關閉</button>`;$("awC").onclick=()=>$("award").classList.remove("on")};
+  if(a)show(a);else{w.innerHTML=`<h3>領取聖誕獎狀</h3><form class="aw" id="awF"><div class="f"><input id="aC" inputmode="numeric" maxlength="3" placeholder="班級，例如 801" required aria-label="班級"><input id="aS" inputmode="numeric" maxlength="2" placeholder="座號" required aria-label="座號"><input id="aN" maxlength="10" placeholder="姓名" required aria-label="姓名"></div><p class="tot">填好就不能改，請確認寫對。</p><div class="btns"><button class="btn main">產生獎狀</button><button type="button" class="btn" id="awX">取消</button></div></form>`;
+    $("awX").onclick=()=>$("award").classList.remove("on");
+    $("awF").onsubmit=ev=>{ev.preventDefault();const cls=$("aC").value.trim(),seat=String(+$("aS").value.trim()),name=$("aN").value.trim();if(!cls||!seat||!name)return;
+      const a={cls,seat,name,code:code6(`${cls}|${seat}|${name}|xmas2026`)};sv("xinan-award",a);show(a)}}
+  $("award").classList.add("on")}
+/* 老師驗證頁：網址最後加 #teacher；只在校長室電腦開。記錄存在那台電腦 */
+function teacher(){const w=$("teachIn"),R=ld("xinan-redeemed","[]");
+  const list=()=>R.map(r=>`${esc(r.cls)}班${esc(r.seat)}號 ${esc(r.name)}（${r.t}）`).join("<br>")||"還沒有人領";
+  w.innerHTML=`<h3>老師驗證：聖誕獎狀</h3><form class="aw" id="tF"><div class="f"><input id="tC" placeholder="班級" required aria-label="班級"><input id="tS" placeholder="座號" required aria-label="座號"><input id="tN" placeholder="姓名" required aria-label="姓名"><input id="tK" placeholder="驗證碼" required aria-label="驗證碼" style="text-transform:uppercase"></div><button class="btn main">驗證</button></form><div class="vres" id="tR" role="status"></div><h3>已領名單（${R.length} 人）</h3><div class="tot" id="tL">${list()}</div><div class="btns"><button class="btn" id="tCopy">複製名單（貼到 Excel）</button><button class="btn" id="tX">關閉</button></div>`;
+  $("tF").onsubmit=ev=>{ev.preventDefault();const cls=$("tC").value.trim(),seat=String(+$("tS").value.trim()),name=$("tN").value.trim(),k=$("tK").value.trim().toUpperCase(),r=$("tR");
+    if(code6(`${cls}|${seat}|${name}|xmas2026`)!==k){r.className="vres n";r.textContent="✗ 驗證碼不對，請確認班級、座號、姓名有沒有打錯";return}
+    if(R.some(x=>x.cls===cls&&x.seat===seat)){r.className="vres n";r.textContent="✓ 獎狀是真的，但這位同學已經領過了";return}
+    R.push({cls,seat,name,t:new Date().toLocaleString("zh-TW")});sv("xinan-redeemed",R);r.className="vres y";r.textContent=`✓ 獎狀是真的！${cls}班${seat}號 ${name}，可以領獎，已記錄`;$("tL").innerHTML=list()};
+  $("tCopy").onclick=()=>{const t="班級\t座號\t姓名\t領取時間\n"+R.map(r=>[r.cls,r.seat,r.name,r.t].join("\t")).join("\n");try{navigator.clipboard.writeText(t).then(()=>$("tCopy").textContent="已複製 ✓",()=>{})}catch(e){}};
+  $("tX").onclick=()=>{$("teach").classList.remove("on");history.replaceState(null,"",location.pathname)};
+  $("teach").classList.add("on")}
+const chkHash=()=>{if(location.hash==="#teacher")teacher()};addEventListener("hashchange",chkHash);
+if(XT&&!reduce){$("box").insertAdjacentHTML("beforeend",`<div class="snow">${Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;animation-duration:${6+(i*13)%7}s;animation-delay:-${(i*7)%9}s;opacity:${.5+(i%5)/10}"></i>`).join("")}</div>`)}
+eggPanel();drawEggs();chkHash();
+
+/* ---- 圖鑑 ---- */
+function book(){
+  $("bookBody").innerHTML=`<h3>植物卡 ${got.size} / 23</h3><div class="bk">${P.map(p=>`<button class="bc${got.has(p.id)?" on":""}" data-go="${p.id}"><span class="bn">${p.id}</span><span class="bt">${got.has(p.id)?p.name.replace(/（.*）/,""):"？？？"}</span></button>`).join("")}</div>
+  <h3>徽章 ${badges.size} / ${Object.keys(BD).length}</h3><div class="bg">${Object.entries(BD).map(([k,v])=>`<div class="bb${badges.has(k)?" on":""}"><b>${v[0]}</b><span>${v[1]}</span></div>`).join("")}</div>`;
+  $("book").classList.add("on");$("bookClose").focus()}
+$("bookBtn").onclick=book;$("bookClose").onclick=()=>$("book").classList.remove("on");
+$("book").addEventListener("click",e=>{if(e.target.closest("[data-go]"))$("book").classList.remove("on")});
+
+marks("");setMonth(MON);
+}
+</script>
+</body>
+</html>

@@ -333,7 +333,7 @@ const NOWALK=[[[130,195],[180,172],[198,190],[196,232],[150,245],[130,228]],[[10
 /* 地標與最大榕樹（插畫像素）；Chris 在「調整」模式拖過的位置存在 localStorage，並可複製給 Claude 寫回 */
 const CAMPUS0=JSON.parse(JSON.stringify(CAMPUS));
 let LM=[["車棚",162,200],["警衛室",214,316],["龍柏大道",118,352],["南棟教學大樓",486,476],["綜合大樓",420,232]];
-let BAN=[258,306];const LM0=JSON.parse(JSON.stringify(LM)),BAN0=[...BAN];
+let BAN=[211,289];const LM0=JSON.parse(JSON.stringify(LM)),BAN0=[...BAN];
 let EDIT=null;try{EDIT=JSON.parse(localStorage.getItem("xinan-edit")||"null")}catch(e){}
 if(EDIT){if(EDIT.campus)CAMPUS=EDIT.campus;if(EDIT.ban)BAN=EDIT.ban;if(EDIT.lm)EDIT.lm.forEach(([n,x,y])=>{const o=LM.find(q=>q[0]===n);if(o){o[1]=x;o[2]=y}});CAMPUS_S=CAMPUS.map(p=>unpr(p[0],p[1]))}
 const pts=a=>a.map(p=>pr(p[0],p[1]).map(n=>n.toFixed(1)).join(",")).join(" ");

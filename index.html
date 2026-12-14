@@ -45,10 +45,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @keyframes tsbreath{0%,100%{transform:rotate(-.6deg) scaleY(1)}50%{transform:rotate(.5deg) scaleY(1.008)}}
 #ts .tsglint{position:absolute;left:14%;top:-2%;width:70%;height:38%;border-radius:50%;background:radial-gradient(closest-side,rgba(190,255,170,.55),rgba(140,240,120,.18) 55%,transparent);mix-blend-mode:screen;animation:tsglint 2.2s ease-in-out infinite alternate;pointer-events:none}
 @keyframes tsglint{from{opacity:.35;transform:scale(.92)}to{opacity:.95;transform:scale(1.06)}}
-#ts .tsfy{position:absolute;left:64%;top:16%;width:17%;aspect-ratio:120/240;animation:tsfy 3.4s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,236,150,.9))}
-#ts .tsfy img{position:absolute;inset:0;width:100%;height:100%}
-#ts .tsfy .fw{transform-origin:56% 42%;animation:flap .3s ease-in-out infinite alternate}
-@keyframes tsfy{0%,100%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(12%,-10%) rotate(5deg)}}
+/* v25：祥の植物仙子在右上角飛來飛去，遠小近大 */
+#ts .tsfly{position:absolute;left:0;top:0;width:60px;aspect-ratio:120/240;pointer-events:none;opacity:0;transition:opacity 1.2s .4s;will-change:transform,filter}
+#ts.on .tsfly{opacity:1}#ts.quick .tsfly{transition-delay:0s}
+#ts .tsfly img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#ts .tsfly .fw{transform-origin:var(--px,56%) 42%;animation:flap .3s ease-in-out infinite alternate}
+#ts .tsfly.fast .fw{animation-duration:.13s}
 #ts .tshd{position:absolute;left:0;right:0;top:max(5vh,18px);text-align:center;padding:0 16px;opacity:0;transform:translateY(-14px) scale(.96);transition:opacity 1.2s .9s,transform 1.6s .9s cubic-bezier(.2,.8,.2,1)}
 #ts.on .tshd{opacity:1;transform:none}
 #ts .tshd small{display:block;font:400 clamp(16px,2.2vw,24px)/1.2 Huninn,"Noto Sans TC",sans-serif;color:#ffe9a8;text-shadow:0 2px 10px rgba(0,0,0,.6)}
@@ -94,9 +96,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <div class="tsray"></div>
     <canvas id="tsC"></canvas>
     <div class="tsvig"></div>
-    <div class="tskid" id="tsKid"><img src="kid/sword_back.webp" alt="溪南國中學生背影，舉著發光的葉之劍"><div class="tsglint"></div>
-      <div class="tsfy" aria-hidden="true"><img class="fw" src="fairy/front_w.png" alt=""><img class="fb" src="fairy/front_b.png" alt=""></div></div>
+    <div class="tskid" id="tsKid"><img src="kid/sword_back.webp" alt="溪南國中學生背影，舉著發光的葉之劍"><div class="tsglint"></div></div>
     <div class="tshd"><small>臺中市立溪南國中</small><h1>校園植物地圖</h1><p>和祥の植物仙子一起走遍校園，認識每一棵樹，最後去見榕樹大神。</p></div>
+    <div class="tsfly" id="tsFly" aria-hidden="true" style="--px:56%"><img class="fw" src="fairy/front_w.png" alt=""><img class="fb" src="fairy/front_b.png" alt=""></div>
   </div>
   <nav class="tsm" aria-label="開場選單">
     <button class="main" id="tsGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c8-1 13-7 14-17-9 1-15 6-16 14" fill="#2f7d3a"/><path d="M5 21C9 15 12 11 17 7" stroke="#fff6d0" stroke-width="1.6" fill="none"/></svg><span>開始探險</span></button>
@@ -1166,11 +1168,24 @@ window.XQ=P.map(p=>({id:p.id,n:p.name.replace(/（.*）/,""),q:p.q,o:p.opts}));
 .bs-cb.rdy{animation:bsglow .6s ease-in-out infinite alternate}
 .bs-x{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.35);color:#fff;font-size:17px;flex:none}
 .bs-say{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:64px;width:min(92vw,620px);background:rgba(255,253,243,.95);color:#14322a;border-radius:16px;padding:8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:16px;pointer-events:none;transition:opacity .25s}
+@media (max-width:900px){.bs-say{left:calc(clamp(60px,12vmin,120px) + 18px);right:8px;width:auto;transform:none}}
 .bs-say.f{background:rgba(255,240,248,.96)}
 .bs-say b{display:block;font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400;font-size:13px;color:#2f7d3a}
 .bs-say.f b{color:#b0457a}
 .bs-say.hide{opacity:0}
-.bs-fairy{position:absolute;z-index:2;left:max(8px,3vw);bottom:calc(var(--ph,0px) + 10px);width:clamp(54px,11vmin,96px);aspect-ratio:120/240;transition:bottom .4s,left .4s,transform .4s;animation:bsfloat 2.4s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,240,170,.75))}
+.bs-hero{position:absolute;z-index:2;left:max(1vw,calc(50% - 560px));bottom:-5vh;height:min(50vh,520px);aspect-ratio:455/960;pointer-events:none;transform-origin:45% 100%}
+@media (orientation:portrait){.bs-hero{height:min(34vh,360px);left:0}}
+.bs-hero .bd{position:absolute;inset:0;animation:bsbreath 4.5s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55))}
+.bs-hero .kd,.bs-hero .arm,.bs-hero .arm img{position:absolute;inset:0;width:100%;height:100%}
+.bs-hero .arm{transform-origin:33% 41.1%}
+.bs-hero.swing .arm{animation:bsarm .62s cubic-bezier(.3,.6,.2,1)}
+@keyframes bsarm{0%{transform:none}22%{transform:rotate(-22deg)}48%{transform:rotate(118deg) scaleY(.86)}68%{transform:rotate(104deg) scaleY(.9)}100%{transform:none}}
+@keyframes bsbreath{0%,100%{transform:rotate(-.6deg) scaleY(1)}50%{transform:rotate(.5deg) scaleY(1.008)}}
+.bs-hero.swing{animation:bsswing .62s cubic-bezier(.2,.8,.2,1)}
+@keyframes bsswing{0%,20%{transform:none}48%{transform:translate(5%,-4%) rotate(4deg) scale(1.05)}100%{transform:none}}
+.bs-hero.ouch{animation:bsouch .5s}
+@keyframes bsouch{0%,100%{transform:none;filter:none}15%{transform:translateX(-5%) rotate(-4deg);filter:drop-shadow(0 0 12px #ff3040) brightness(1.3)}35%{transform:translateX(4%)}55%{transform:translateX(-3%)}75%{transform:translateX(2%)}}
+.bs-fairy{position:absolute;z-index:3;left:max(10px,2.5vw);top:62px;width:clamp(60px,12vmin,120px);aspect-ratio:120/240;transition:transform .4s;animation:bsfloat 2.4s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,240,170,.8))}
 .bs-fairy img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .bs-fairy .fw{transform-origin:56% 50%;animation:bsflap .3s ease-in-out infinite alternate}
 .bs-fairy.cast{transform:scale(1.15) translateY(-8px);filter:drop-shadow(0 0 18px #ffe98a)}
@@ -1178,11 +1193,9 @@ window.XQ=P.map(p=>({id:p.id,n:p.name.replace(/（.*）/,""),q:p.q,o:p.opts}));
 @keyframes bsflap{from{transform:scaleX(1)}to{transform:scaleX(.5)}}
 @keyframes bsfloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
 @keyframes bsglow{from{filter:drop-shadow(0 0 2px #ffd84a)}to{filter:drop-shadow(0 0 10px #ffd84a)}}
-.bs-sword{position:absolute;z-index:2;right:max(8px,3vw);bottom:calc(var(--ph,0px) + 12px);width:clamp(40px,8vmin,64px);transition:bottom .4s;pointer-events:none}
-.bs-sword svg{width:100%;height:auto;display:block;transform:rotate(18deg)}
-.bs-sword .gl{opacity:0;transition:opacity .4s}
-.bs-sword.on .gl{opacity:1}
-.bs-sword.on{animation:bsglow .4s ease-in-out infinite alternate}
+.bs-sword{position:absolute;left:4%;top:-3%;width:74%;height:33%;border-radius:50%;background:radial-gradient(closest-side,rgba(210,255,180,.9),rgba(140,240,120,.3) 55%,transparent);mix-blend-mode:screen;opacity:.15;transition:opacity .4s;pointer-events:none}
+.bs-sword.on{opacity:1;animation:bsglint .45s ease-in-out infinite alternate}
+@keyframes bsglint{from{transform:scale(.92)}to{transform:scale(1.1)}}
 .bs-hint{position:absolute;z-index:3;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,640px);text-align:center;pointer-events:none;display:none}
 .bs-hint.on{display:block}
 .bs-hint .big{font-family:Huninn,"Noto Sans TC",sans-serif;font-size:clamp(20px,4.5vmin,30px);color:#ffe98a;text-shadow:0 2px 6px #000;animation:bsglow .5s ease-in-out infinite alternate}
@@ -1239,8 +1252,8 @@ window.XQ=P.map(p=>({id:p.id,n:p.name.replace(/（.*）/,""),q:p.q,o:p.opts}));
     <button class="bs-x" id="bsX" aria-label="離開挑戰">✕</button>
   </div>
   <div class="bs-say" id="bsSay" aria-live="polite"><b id="bsWho">榕樹大神</b><span id="bsTxt"></span></div>
+  <div class="bs-hero" id="bsHero" aria-hidden="true"><div class="bd"><div class="arm"><img src="kid/sword_arm.webp" alt=""><div class="bs-sword" id="bsSw"></div></div><img class="kd" src="kid/sword_body.webp" alt=""></div></div>
   <div class="bs-fairy" id="bsF"><img class="fw" src="fairy/front_w.png" alt=""><img class="fb" src="fairy/front_b.png" alt="祥の植物仙子"></div>
-  <div class="bs-sword" id="bsSw" aria-hidden="true"><svg viewBox="0 0 40 160"><defs><linearGradient id="bsBl" x1="0" x2="1"><stop offset="0" stop-color="#dfe9ee"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#a9bcc4"/></linearGradient><linearGradient id="bsGo" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#fff6c4"/></linearGradient></defs><path d="M20 4 L27 18 L26 112 L14 112 L13 18 Z" fill="url(#bsBl)" stroke="#6b7d85" stroke-width="1.5"/><path class="gl" d="M20 4 L27 18 L26 112 L14 112 L13 18 Z" fill="url(#bsGo)"/><path d="M20 14 L20 108" stroke="rgba(0,0,0,.15)" stroke-width="1.5"/><path d="M2 112 C10 104 16 108 20 114 C24 108 30 104 38 112 C30 120 24 118 20 114 C16 118 10 120 2 112Z" fill="#3f9a48" stroke="#245a2c" stroke-width="1.5"/><rect x="16" y="116" width="8" height="30" rx="3" fill="#7a5233"/><circle cx="20" cy="150" r="6" fill="#f2b705" stroke="#9a6d00" stroke-width="1.5"/></svg></div>
   <div class="bs-hint" id="bsHint"></div>
   <div class="bs-panel" id="bsPanel"></div>
   <div class="bs-modal" id="bsModal"></div>
@@ -1266,13 +1279,17 @@ const L={
 };
 const QS=(window.XQ&&window.XQ.length?window.XQ:[{id:"P01",n:"榕樹",q:"從榕樹枝條垂下來的鬚叫什麼？",o:["氣生根","松針","卷鬚"]}]);
 
+/* ---- v25 正式美術：生氣版大神（戰鬥中）→ 慈祥版（打敗後）；兩張同構圖，臉在 (0.5,0.445)、眼睛在 (0.474,0.413)/(0.528,0.413) ---- */
+const IMG={a:new Image(),c:new Image(),ok:false,iw:2048,ih:1529};let A={x:0,y:0,w:0,h:0};
+IMG.a.onload=()=>{IMG.ok=true;if(W)layout()};IMG.a.onerror=()=>{IMG.bad=true};
+function loadArt(){if(!IMG.a.src){IMG.a.src="art/banyan_angry.jpg";IMG.c.src="art/title_bg.jpg"}}
 /* ---- 狀態 ---- */
 let W=0,H=0,DPR=1,ph=0;
 let S={};
 function fresh(){S={st:"intro",hp:MAXHP,hearts:HEARTS,combo:0,shield:false,charged:false,line:0,lines:L.intro,qi:0,order:shuf(QS),right:0,wrong:0,q:null,ans:-1,
   boss:{x:0,y:0,s:0,tx:0,ty:0,ts:0,grow:0,calm:0,flash:0,tilt:0,arm:-1,blink:0,anger:1,hurtX:0}}}
 fresh();
-const fx={parts:[],trail:[],marks:[],bolts:[],shake:0,red:0,white:0,gold:0,shieldA:0,ts:1,slowUntil:0,shatter:0};
+const fx={parts:[],trail:[],marks:[],bolts:[],waves:[],shake:0,red:0,white:0,gold:0,shieldA:0,ts:1,slowUntil:0,shatter:0};
 let stroke=null, raf=0, last=0, T=0, open=false;
 
 /* ---- 聲音（WebAudio 合成，不用音檔） ---- */
@@ -1296,9 +1313,14 @@ function snd(k){if(mute)return;const a=ac();if(!a)return;const t=a.currentTime,g
 function size(){const r=root.getBoundingClientRect();W=r.width;H=r.height;DPR=Math.min(2,devicePixelRatio||1);cv.width=W*DPR|0;cv.height=H*DPR|0;layout()}
 function layout(){const pn=$("bsPanel");ph=pn.classList.contains("off")?0:pn.offsetHeight;root.style.setProperty("--ph",ph+"px");
   const top=Math.min(150,64+$("bsSay").offsetHeight+6),bot=H-(ph||Math.max(110,H*.16)),ah=Math.max(120,bot-top);
+  if(IMG.ok){const{iw,ih}=IMG,sc=Math.max(W/iw,H/ih),w=iw*sc,h=ih*sc;
+    const ox=Math.min(0,Math.max(W-w,W/2-.5*w)),oy=Math.min(0,Math.max(H-h,top+ah*.38-.445*h));A={x:ox,y:oy,w,h};
+    S.boss.ts=S.boss.s=Math.min(W*.96,.6*w);S.boss.tx=S.boss.x=ox+.5*w;S.boss.ty=S.boss.y=oy+.445*h;return}
   const s=Math.min(W*.82,ah*.88,560);S.boss.ts=s;S.boss.tx=W/2;S.boss.ty=top+ah*.56;if(!S.boss.s){S.boss.s=s;S.boss.x=W/2;S.boss.y=S.boss.ty}}
-const hitbox=()=>{const b=S.boss;return{x:b.x-b.s*.5,y:b.y-b.s*.62,w:b.s,h:b.s*1.1}};
-const faceC=()=>{const b=S.boss;return[b.x,b.y+b.s*.18]};
+const hitbox=()=>{const b=S.boss;return IMG.ok?{x:b.x-b.s*.5,y:A.y+.05*A.h,w:b.s,h:.85*A.h}:{x:b.x-b.s*.5,y:b.y-b.s*.62,w:b.s,h:b.s*1.1}};
+const faceC=()=>{const b=S.boss;return IMG.ok?[b.x,b.y+A.h*.02]:[b.x,b.y+b.s*.18]};
+const heroAnim=c=>{const h=$("bsHero");h.classList.remove("swing","ouch");void h.offsetWidth;h.classList.add(c);setTimeout(()=>h.classList.remove(c),700)};
+function swordTip(){const rr=root.getBoundingClientRect(),r=$("bsHero").getBoundingClientRect();return{x:r.left-rr.left+r.width*.62,y:r.top-rr.top+r.height*.12}}  /* 劍劈到頭頂上方時射出劍氣 */
 
 /* ---- HUD / 對話 ---- */
 function hud(){$("bsHp").style.width=(S.hp/MAXHP*100)+"%";$("bsHpB").setAttribute("aria-valuenow",S.hp);$("bsHpB").setAttribute("aria-valuemax",MAXHP);
@@ -1334,7 +1356,7 @@ function bossAttack(){S.st="atk";const b=S.boss;b.arm=0;
       if(S.hearts<=0)return lose();setTimeout(ask,500);return}requestAnimationFrame(step)};
   b.hitDone=false;requestAnimationFrame(step)}
 function impact(){if(S.shield){S.shield=false;fx.shatter=1;snd("shield");fx.shake=8;burst(W/2,H*.92,26,"shield");say("f","防護罩擋住了！呼～好險！")}
-  else{S.hearts--;fx.red=1;fx.shake=reduce?0:16;snd("hit");if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}}
+  else{S.hearts--;fx.red=1;fx.shake=reduce?0:16;snd("hit");heroAnim("ouch");if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}}
   for(let i=0;i<18;i++)fx.parts.push(leaf(W/2+(Math.random()-.5)*W*.6,H*.75+(Math.random()-.5)*80,1.3));hud()}
 
 /* ---- 招式判定 ---- */
@@ -1366,14 +1388,15 @@ function gesture(pts){if(S.st!=="slash"||!S.charged)return;const r=classify(pts)
   doSlash(pts,r.crit)}
 function spend(){S.charged=false;S.st="busy";hint(false);hud()}
 function doSlash(pts,crit){spend();const a=pts[0],b=pts[pts.length-1];
+  const tp=swordTip();heroAnim("swing");setTimeout(()=>fx.waves.push({x0:tp.x,y0:tp.y,x1:(a.x+b.x)/2,y1:(a.y+b.y)/2,life:0,max:.2,big:crit}),reduce?0:190);
   slow(crit?380:240);snd("swoosh");setTimeout(()=>snd("hit"),60);
   fx.marks.push({a,b,life:0,max:.55,w:crit?1.6:1});fx.shake=reduce?0:(crit?20:13);S.boss.flash=1;S.boss.tilt=(b.x>a.x?1:-1)*(crit?.12:.08);
   const hb=hitbox();for(let i=0;i<pts.length;i+=Math.max(1,pts.length/18|0)){const p=pts[i];if(inRect(p,hb))for(let j=0;j<2;j++)fx.parts.push(leaf(p.x,p.y,1))}
   burst(S.boss.x,S.boss.y,crit?26:14,"leaf");
   const d=crit?DMG.crit:DMG.slash;S.hp=Math.max(0,S.hp-d);dmgText(crit?`會心一擊！-${d}`:`-${d}`,crit);hud();
   if(S.hp>0)say("g",L.hitG[(S.right)%L.hitG.length]);setTimeout(after,600)}
-function doShield(){spend();fx.shieldA=0.01;S.shield=true;snd("shield");say("f","防護罩張開了！下次答錯可以擋一次攻擊。");hud();burst(W/2,H*.9,20,"shield");setTimeout(after,500)}
-function doBolt(){spend();S.combo=0;hud();const b=S.boss,[fxx,fyy]=faceC();
+function doShield(){spend();heroAnim("swing");fx.shieldA=0.01;S.shield=true;snd("shield");say("f","防護罩張開了！下次答錯可以擋一次攻擊。");hud();burst(W/2,H*.9,20,"shield");setTimeout(after,500)}
+function doBolt(){spend();S.combo=0;hud();{const tp=swordTip(),[fx1,fy1]=faceC();heroAnim("swing");setTimeout(()=>fx.waves.push({x0:tp.x,y0:tp.y,x1:fx1,y1:fy1,life:0,max:.22,big:true}),reduce?0:190)}const b=S.boss,[fxx,fyy]=faceC();
   for(let k=0;k<3;k++){const pts=[];let x=fxx+(Math.random()-.5)*b.s*.4,y=-20;const n=10;for(let i=0;i<=n;i++){pts.push({x:lerp(x,fxx+(Math.random()-.5)*b.s*.15,i/n)+(i&&i<n?(Math.random()-.5)*b.s*.22:0),y:lerp(y,fyy,i/n)})}fx.bolts.push({pts,life:-k*.08,max:.55})}
   slow(520);fx.white=1;fx.shake=reduce?0:26;snd("bolt");b.flash=1;b.tilt=.15;burst(fxx,fyy,48,"leaf");burst(fxx,fyy,30,"spark");
   S.hp=Math.max(0,S.hp-DMG.bolt);dmgText(`閃電大招！-${DMG.bolt}`,true);hud();if(S.hp>0)say("g","哇啊啊！這、這是閃電？！");setTimeout(after,900)}
@@ -1387,7 +1410,9 @@ function win(){S.st="win";snd("win");slow(800);const b=S.boss;let k=0;const fl=s
   setTimeout(()=>talk(L.win,cert),3200)}
 function lose(){S.st="lose";talk(L.lose,()=>{panel(`<div class="bs-go"><button id="bsAgain">再挑戰一次</button><button class="s" id="bsBack">回到地圖</button></div>`);$("bsAgain").onclick=restart;$("bsBack").onclick=close;$("bsAgain").focus({preventScroll:true})})}
 function restart(){const s0=S.boss.s;fresh();S.boss.s=s0;layout();S.boss.x=S.boss.tx;S.boss.y=S.boss.ty;hud();S.st="busy";say("g","再來吧！");setTimeout(ask,600)}
-function bossPic(){const c=document.createElement("canvas");c.width=240;c.height=240;const g=c.getContext("2d");drawBoss(g,120,128,190,{calm:1,blink:0,arm:-1,t:1,grow:1,dead:0});return c}
+function bossPic(){const c=document.createElement("canvas");c.width=240;c.height=240;const g=c.getContext("2d");
+  if(IMG.c.complete&&IMG.c.naturalWidth){const S0=IMG.iw*.34;g.save();g.beginPath();g.arc(120,120,116,0,7);g.clip();g.drawImage(IMG.c,IMG.iw*.5-S0/2,IMG.ih*.43-S0/2,S0,S0,0,0,240,240);g.restore();g.strokeStyle="#c99a2e";g.lineWidth=5;g.beginPath();g.arc(120,120,116,0,7);g.stroke();return c}
+  drawBoss(g,120,128,190,{calm:1,blink:0,arm:-1,t:1,grow:1,dead:0});return c}
 function cert(){S.st="cert";const m=$("bsModal"),d=new Date(),ds=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`;
   m.innerHTML=`<div class="bs-cert" role="document"><div class="ims"><img src="fairy/front.png" alt="祥の植物仙子"><span id="bsPic"></span></div><h3>植物大神的祝福</h3>
   <p><input id="bsName" maxlength="12" placeholder="寫上你的名字" aria-label="你的名字"></p>
@@ -1468,16 +1493,23 @@ function frame(now){if(!open)return;raf=requestAnimationFrame(frame);let rdt=Mat
   if(Math.random()<rdt*1.2&&fx.parts.length<160)fx.parts.push({k:"leaf",x:Math.random()*W,y:-10,vx:20+Math.random()*30,vy:30+Math.random()*30,r:0,vr:(Math.random()-.5)*3,life:0,max:9,c:"rgba(160,210,120,.5)",s:4,g:.05});
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
   ctx.save();if(fx.shake>.3)ctx.translate((Math.random()-.5)*fx.shake,(Math.random()-.5)*fx.shake);
+  if(IMG.ok)drawArt(b);else if(IMG.bad){
   /* 大神畫在離屏畫布，被砍時整隻閃白 */
   const s=b.s,ow=Math.ceil(s*1.8),oh=Math.ceil(s*2.3);if(oc.width!==(ow*DPR|0)||oc.height!==(oh*DPR|0)){oc.width=ow*DPR|0;oc.height=oh*DPR|0}
   og.setTransform(DPR,0,0,DPR,0,0);og.clearRect(0,0,ow,oh);og.globalCompositeOperation="source-over";
   drawBoss(og,ow/2,oh*.38,s,{t:T,calm:b.calm,blink:b.blink,arm:b.arm,grow:easeOut(b.grow)});
   if(b.flash>0){og.globalCompositeOperation="source-atop";og.fillStyle=`rgba(255,255,255,${b.flash*.85})`;og.fillRect(0,0,ow,oh);og.globalCompositeOperation="source-over"}
   ctx.save();ctx.translate(b.x,b.y+s*.5);ctx.rotate(b.tilt*Math.sin(T*40)*(Math.abs(b.tilt)>.01?1:0)+b.tilt*.4);ctx.drawImage(oc,-ow/2,-oh*.38-s*.5,ow,oh);ctx.restore();
+  }
   /* 防護罩 */
   if(fx.shieldA>0||fx.shatter>0){ctx.save();ctx.globalAlpha=Math.max(fx.shieldA*(.55+.2*Math.sin(T*4)),fx.shatter);ctx.strokeStyle="#9ff0c0";ctx.lineWidth=4+fx.shatter*10;ctx.shadowColor="#9ff0c0";ctx.shadowBlur=20;ctx.beginPath();ctx.ellipse(W/2,H*1.02,W*.62,H*.2,0,Math.PI,2*Math.PI);ctx.stroke();ctx.restore()}
   /* 刀痕 */
   fx.marks=fx.marks.filter(m=>(m.life+=dt)<m.max);fx.marks.forEach(m=>{const k=m.life/m.max,ex=1+k*.25,mx=(m.a.x+m.b.x)/2,my=(m.a.y+m.b.y)/2;ctx.save();ctx.globalAlpha=1-k;ctx.shadowColor="#fff1a0";ctx.shadowBlur=24;ctx.strokeStyle="#fffbe6";ctx.lineCap="round";ctx.lineWidth=(10*(1-k)+2)*m.w;ctx.beginPath();ctx.moveTo(mx+(m.a.x-mx)*ex,my+(m.a.y-my)*ex);ctx.lineTo(mx+(m.b.x-mx)*ex,my+(m.b.y-my)*ex);ctx.stroke();ctx.restore()});
+  /* 劍氣：從學生的葉之劍飛向刀痕 */
+  fx.waves=fx.waves.filter(v=>(v.life+=rdt)<v.max);fx.waves.forEach(v=>{const k=v.life/v.max,e=easeOut(k),x=lerp(v.x0,v.x1,e),y=lerp(v.y0,v.y1,e),ang=Math.atan2(v.y1-v.y0,v.x1-v.x0),r=(v.big?60:40)+60*k;
+    ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.globalCompositeOperation="lighter";ctx.lineCap="round";ctx.shadowColor="#bdf5a0";ctx.shadowBlur=26;
+    ctx.strokeStyle=`rgba(190,255,160,${1-k*.4})`;ctx.lineWidth=(v.big?16:11)*(1-k)+3;ctx.beginPath();ctx.arc(-r*.7,0,r,-1.15,1.15);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,235,.95)";ctx.lineWidth=ctx.lineWidth*.4;ctx.stroke();ctx.restore()});
   /* 閃電 */
   fx.bolts=fx.bolts.filter(z=>(z.life+=rdt)<z.max);fx.bolts.forEach(z=>{if(z.life<0)return;const a=1-z.life/z.max;ctx.save();ctx.lineJoin="round";[[14,"rgba(255,230,90,.5)"],[6,"#fff6b0"],[2.5,"#ffffff"]].forEach(([w,c])=>{ctx.strokeStyle=c;ctx.lineWidth=w*a+1;ctx.shadowColor="#ffe14a";ctx.shadowBlur=30;ctx.globalAlpha=a;ctx.beginPath();z.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()});ctx.restore()});
   /* 粒子 */
@@ -1500,6 +1532,24 @@ function frame(now){if(!open)return;raf=requestAnimationFrame(frame);let rdt=Mat
   if(fx.gold>0){ctx.fillStyle=`rgba(255,220,90,${fx.gold*.18})`;ctx.fillRect(0,0,W,H)}
 }
 const easeOut=k=>1-Math.pow(1-k,3);
+/* 畫正式美術的大神：呼吸、被砍閃亮與晃動、攻擊時往前撲＋紅眼、氣生根鞭；打敗後淡入慈祥版 */
+function drawArt(b){const k=b.calm,gr=easeOut(b.grow),br=reduce?1:1+.012*Math.sin(T*1.6);
+  let lunge=0;if(b.arm>=0){const a=b.arm;lunge=a<.5?easeOut(a/.5):1-(a-.5)/.5}
+  const z=br*(1+.07*lunge),os=1.06,w=A.w*os,h=A.h*os,x=A.x-(w-A.w)/2,y=A.y-(h-A.h)/2;
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate((Math.abs(b.tilt)>.01?b.tilt*Math.sin(T*40):0)+b.tilt*.3);ctx.scale(z,z);ctx.translate(-b.x,-b.y);
+  ctx.globalAlpha=gr;if(k<1)ctx.drawImage(IMG.a,x,y,w,h);if(k>0&&IMG.c.complete){ctx.globalAlpha=gr*k;ctx.drawImage(IMG.c,x,y,w,h)}
+  ctx.globalCompositeOperation="lighter";
+  const eg=(1-k)*((.45+.3*Math.sin(T*5))+lunge*.9);
+  if(eg>.02)[[.4736,.4133],[.5283,.4133]].forEach(([u,v])=>{const ex=x+u*w,ey=y+v*h,r=w*.028*(1+lunge*.8),g=ctx.createRadialGradient(ex,ey,0,ex,ey,r);g.addColorStop(0,`rgba(255,110,80,${Math.min(1,eg)})`);g.addColorStop(1,"rgba(255,0,0,0)");ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(ex-r,ey-r,r*2,r*2)});
+  if(b.flash>0){ctx.globalAlpha=b.flash*.55;ctx.drawImage(k>.5?IMG.c:IMG.a,x,y,w,h)}
+  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;ctx.restore();
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(12,8,32,.6)");g.addColorStop(.17,"rgba(12,8,32,0)");g.addColorStop(.72,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(4,16,10,.65)");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(b.arm>=0){const a=b.arm,r=a<.5?easeOut(a/.5):1-(a-.5)/.5*.85,rr=root.getBoundingClientRect(),hr=$("bsHero").getBoundingClientRect();
+    const sx=x+.8*w,sy=y+.5*h,tx=hr.left-rr.left+hr.width*.55,ty=hr.top-rr.top+hr.height*.38,ex=lerp(sx,tx,r),ey=lerp(sy,ty,r),qx=(sx+ex)/2+W*.12,qy=Math.min(sy,ey)-H*.08;
+    ctx.save();ctx.lineCap="round";ctx.shadowColor="rgba(255,60,40,.7)";ctx.shadowBlur=20;ctx.strokeStyle="#4e331e";ctx.lineWidth=Math.max(10,w*.02);ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(qx,qy,ex,ey);ctx.stroke();
+    ctx.shadowBlur=0;ctx.strokeStyle="#8a6a48";ctx.lineWidth=Math.max(4,w*.007);ctx.stroke();
+    for(let i=1;i<6;i++){const t=i/6,lx=(1-t)*(1-t)*sx+2*(1-t)*t*qx+t*t*ex,ly=(1-t)*(1-t)*sy+2*(1-t)*t*qy+t*t*ey;ctx.fillStyle=i%2?"#3f8a3f":"#5aa346";ctx.beginPath();ctx.ellipse(lx,ly-6,10,5,i,0,7);ctx.fill()}
+    ctx.restore()}}
 
 /* ---- 手勢輸入（滑鼠、手指、觸控筆都走 pointer events） ---- */
 cv.addEventListener("pointerdown",e=>{if(!open)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const r=cv.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};stroke=[p];fx.trail.push({...p,t:performance.now(),brk:true});
@@ -1514,7 +1564,7 @@ $("bsX").onclick=close;$("bsMute").onclick=()=>{mute=!mute;$("bsMute").textConte
 addEventListener("resize",()=>{if(open)size()});
 
 /* ---- 開關 ---- */
-function start(){if(open)return;open=true;fresh();root.hidden=false;document.body.style.overflow="hidden";$("bsModal").classList.remove("on");$("bsCr").classList.remove("on");fx.parts=[];fx.marks=[];fx.bolts=[];
+function start(){if(open)return;open=true;loadArt();fresh();root.hidden=false;document.body.style.overflow="hidden";$("bsModal").classList.remove("on");$("bsCr").classList.remove("on");fx.parts=[];fx.marks=[];fx.bolts=[];
   S.boss.s=0;size();S.boss.x=S.boss.tx;S.boss.y=S.boss.ty;S.boss.s=S.boss.ts;hud();last=0;raf=requestAnimationFrame(frame);
   setTimeout(()=>{fx.shake=reduce?0:10;burst(W/2,S.boss.y,30,"leaf");talk(L.intro,()=>{S.st="busy";say("g","來吧！");setTimeout(ask,500)})},700)}
 function close(){open=false;cancelAnimationFrame(raf);root.hidden=true;document.body.style.overflow="";if(location.hash==="#boss")history.replaceState(null,"",location.pathname+location.search)}
@@ -1560,13 +1610,51 @@ const LEAF=[leafS("#7ccf5a","#3f8f3a"),leafS("#a6e070","#5aa346"),leafS("#5fb04c
 const R=Math.random,N=reduce?0:(W<600?46:80);
 const motes=Array.from({length:N},()=>({x:R(),y:R(),z:.4+R()*.9,s:R()*6.28,k:R()*3|0,v:.006+R()*.018}));
 const leaves=Array.from({length:reduce?0:(W<600?12:20)},(_,i)=>({a:R()*6.28,sp:(.18+R()*.22)*(i%3?1:-1),rx:.26+R()*.16,ry:.1+R()*.08,cy:.36+R()*.22,rot:R()*6.28,vr:(R()-.5)*3,k:i%3,sz:.7+R()*.7,fall:i%4===0,fx:R(),fy:R()}));
+/* ---- v25 祥の植物仙子：右上角飛來飛去，遠的小、近的大（簡單透視：深度 d=4→1，大小 1/d） ---- */
+const fly=$t("tsFly"),FPX={front:"56%",q34:"53%",side:"68%",back:"48%"};
+const F={x:0,y:0,z:0,vx:0,vy:0,vz:0,tx:0,ty:0,tz:.9,next:0,mode:1,pose:"front",pt:0,fast:false,lx:null,ly:null,lt:0,trail:[]};
+const pose=(p,n)=>{if(p===F.pose||n-F.pt<360)return;F.pose=p;F.pt=n;const[w,b]=fly.querySelectorAll("img");w.src=`fairy/${p}_w.png`;b.src=`fairy/${p}_b.png`;fly.style.setProperty("--px",FPX[p])};
+const geo=()=>W<700&&H>W?{cx:.7,cy:.37,ax:.22,ay:.1,hn:Math.min(H*.27,W*.56),yb:.6}:{cx:.74,cy:.27,ax:.17,ay:.15,hn:Math.min(H*.46,W*.3,380),yb:.62};
+const pick=n=>{F.tz=F.mode===0?.82+R()*.18:F.mode===1?R()*.18:.35+R()*.35;F.mode=(F.mode+(R()<.3?2:1))%3;
+  F.tx=R()*2-1;F.ty=R()*2-1;F.next=n+2400+R()*2600};
+F.next=performance.now()+(seen?300:1300);
+function flyTick(n,t){
+  const dt=F.lt?Math.min(.05,(n-F.lt)/1000):0;F.lt=n;const g=geo();
+  if(reduce){F.z=.8;F.x=.3;F.y=0}else{
+    if(n>F.next)pick(n);
+    const wx=F.tx+Math.sin(t*.7)*.25,wy=F.ty+Math.sin(t*1.1+1)*.2;
+    F.vx+=((wx-F.x)*3.2-F.vx*3.2)*dt;F.vy+=((wy-F.y)*3.2-F.vy*3.2)*dt;F.vz+=((F.tz-F.z)*1.8-F.vz*2.4)*dt;
+    F.x+=F.vx*dt;F.y+=F.vy*dt;F.z=Math.max(0,Math.min(1,F.z+F.vz*dt))}
+  const z=F.z,sc=1/(4-3*z),h=g.hn*sc,w=h*.5;
+  let X=W*g.cx+F.x*W*g.ax*sc*1.6-mx*70*sc,Y=H*g.cy+F.y*H*g.ay*sc*1.6-my*40*sc;
+  if(!reduce){X+=Math.cos(t*1.7)*h*.05;Y+=Math.sin(t*3.1)*h*.05}
+  X=Math.max(w/2+6,Math.min(W-w/2-6,X));Y=Math.max(h/2+6,Math.min(H*g.yb-h/2,Y));
+  const svx=F.lx==null||!dt?0:(X-F.lx)/dt;F.lx=X;F.ly=Y;
+  /* 換姿勢：往前衝→正面、飛遠→背面、橫飛→側面（原圖面向左，往右飛就翻過來） */
+  let p="front",flip=1;
+  if(!reduce){if(F.vz>.3)p="front";else if(F.vz<-.3)p="back";else if(Math.abs(svx)>h*1.1)p="side";else if(Math.abs(svx)>h*.35)p="q34";
+    if((p==="side"||p==="q34")&&svx>0)flip=-1}
+  pose(p,n);
+  const bank=reduce?0:Math.max(-1,Math.min(1,svx/(h*3)))*14+Math.sin(t*1.3)*3,fast=Math.abs(svx)>h*.8||Math.abs(F.vz)>.3;
+  if(fast!==F.fast){F.fast=fast;fly.classList.toggle("fast",fast)}
+  fly.style.width=w.toFixed(1)+"px";
+  fly.style.transform=`translate(${(X-w/2).toFixed(1)}px,${(Y-h/2).toFixed(1)}px) rotate(${bank.toFixed(1)}deg) scaleX(${flip})`;
+  fly.style.filter=`drop-shadow(0 0 ${(3+12*z).toFixed(1)}px rgba(255,236,150,${(.55+.4*z).toFixed(2)})) brightness(${(.8+.22*z).toFixed(2)}) opacity(${(.72+.28*z).toFixed(2)})${z<.5?` blur(${((.5-z)*1.6).toFixed(2)}px)`:""}`;
+  /* 金粉尾巴（畫在光點那張 canvas 上，在仙子後面） */
+  if(reduce)return;
+  const T=F.trail,sp=Math.hypot(svx,F.vz*h*3);
+  if(sp>h*.2&&T.length<70)T.push({x:X+(R()-.5)*w*.4,y:Y+h*.08+(R()-.5)*h*.15,l:0,m:.6+R()*.6,r:(3+R()*4)*(.4+sc)});
+  cx.globalCompositeOperation="lighter";
+  for(let i=T.length-1;i>=0;i--){const q=T[i];q.l+=dt;q.y+=dt*14;if(q.l>q.m){T.splice(i,1);continue}
+    const a=1-q.l/q.m;cx.globalAlpha=a*.9;cx.drawImage(MOTE[i%3===0?2:0],q.x-q.r*2,q.y-q.r*2,q.r*4,q.r*4)}
+  cx.globalAlpha=1;cx.globalCompositeOperation="source-over"}
 function frame(n){if(!run)return;requestAnimationFrame(frame);
   const t=(n-t0)/1000,e=reduce?1:1-Math.exp(-t/7);
   mx+=(tmx-mx)*.05;my+=(tmy-my)*.05;
   const z=1+.07*e+(reduce?0:Math.sin(t*.35)*.006);
   bg.style.transform=`translate(${(-mx*18).toFixed(1)}px,${(-my*12-e*H*.012).toFixed(1)}px) scale(${z.toFixed(4)})`;
   kid.style.translate=`${(mx*-34).toFixed(1)}px ${(my*-14).toFixed(1)}px`;
-  cx.clearRect(0,0,W,H);if(reduce)return;
+  cx.clearRect(0,0,W,H);flyTick(n,t);if(reduce)return;
   const dt=1/60;cx.globalCompositeOperation="lighter";
   for(const m of motes){m.y-=m.v*dt*m.z;m.x+=Math.sin(t*.6+m.s)*.0004;if(m.y<-.05){m.y=1.05;m.x=R()}
     const f=.45+.55*Math.sin(t*2.2+m.s*3),r=(2.2+m.z*3.4)*(W<600?.8:1);cx.globalAlpha=Math.max(0,f)*.9;

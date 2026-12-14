@@ -124,7 +124,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <h1>溪南國中校園植物地圖</h1>
     <p>帶著小探險家走遍校園：找樹、聽故事、跟樹聊天、寫信給樹，切換月份看校園四季，收集植物卡和徽章。</p>
   </div>
-  <div class="cards" aria-live="polite">植物卡 <b id="cnt">0</b>/23　徽章 <b id="bcnt">0</b>/<span id="bmax">14</span> <button class="btn main" id="bookBtn">我的圖鑑</button></div>
+  <div class="cards" aria-live="polite">植物卡 <b id="cnt">0</b>/23　徽章 <b id="bcnt">0</b>/<span id="bmax">14</span> <button class="btn" id="bgmBtn" aria-label="關掉配樂" title="配樂開關">🎵</button> <button class="btn main" id="bookBtn">我的圖鑑</button></div>
 </header>
 
 <style>
@@ -1403,13 +1403,13 @@ function doBolt(){spend();S.combo=0;hud();{const tp=swordTip(),[fx1,fy1]=faceC()
 function slow(ms){if(reduce)return;fx.ts=.12;fx.slowUntil=performance.now()+ms}
 
 /* ---- 輸贏 ---- */
-function win(){S.st="win";snd("win");slow(800);const b=S.boss;let k=0;const fl=setInterval(()=>{b.flash=1;burst(b.x+(Math.random()-.5)*b.s*.6,b.y+(Math.random()-.5)*b.s*.6,10,"spark");if(++k>=5)clearInterval(fl)},220);
+function win(){S.st="win";document.dispatchEvent(new CustomEvent("xn-scene",{detail:"win"}));snd("win");slow(800);const b=S.boss;let k=0;const fl=setInterval(()=>{b.flash=1;burst(b.x+(Math.random()-.5)*b.s*.6,b.y+(Math.random()-.5)*b.s*.6,10,"spark");if(++k>=5)clearInterval(fl)},220);
   try{localStorage.setItem("xinan-boss",JSON.stringify({win:1,t:new Date().toISOString(),right:S.right,wrong:S.wrong}))}catch(e){}
   say("g","啊……啊啊……");panel(null);
   setTimeout(()=>{S.calmGo=true;for(let i=0;i<40;i++)fx.parts.push(petal())},1300);
   setTimeout(()=>talk(L.win,cert),3200)}
-function lose(){S.st="lose";talk(L.lose,()=>{panel(`<div class="bs-go"><button id="bsAgain">再挑戰一次</button><button class="s" id="bsBack">回到地圖</button></div>`);$("bsAgain").onclick=restart;$("bsBack").onclick=close;$("bsAgain").focus({preventScroll:true})})}
-function restart(){const s0=S.boss.s;fresh();S.boss.s=s0;layout();S.boss.x=S.boss.tx;S.boss.y=S.boss.ty;hud();S.st="busy";say("g","再來吧！");setTimeout(ask,600)}
+function lose(){S.st="lose";document.dispatchEvent(new CustomEvent("xn-scene",{detail:"lose"}));talk(L.lose,()=>{panel(`<div class="bs-go"><button id="bsAgain">再挑戰一次</button><button class="s" id="bsBack">回到地圖</button></div>`);$("bsAgain").onclick=restart;$("bsBack").onclick=close;$("bsAgain").focus({preventScroll:true})})}
+function restart(){document.dispatchEvent(new CustomEvent("xn-scene",{detail:"boss"}));const s0=S.boss.s;fresh();S.boss.s=s0;layout();S.boss.x=S.boss.tx;S.boss.y=S.boss.ty;hud();S.st="busy";say("g","再來吧！");setTimeout(ask,600)}
 function bossPic(){const c=document.createElement("canvas");c.width=240;c.height=240;const g=c.getContext("2d");
   if(IMG.c.complete&&IMG.c.naturalWidth){const S0=IMG.iw*.34;g.save();g.beginPath();g.arc(120,120,116,0,7);g.clip();g.drawImage(IMG.c,IMG.iw*.5-S0/2,IMG.ih*.43-S0/2,S0,S0,0,0,240,240);g.restore();g.strokeStyle="#c99a2e";g.lineWidth=5;g.beginPath();g.arc(120,120,116,0,7);g.stroke();return c}
   drawBoss(g,120,128,190,{calm:1,blink:0,arm:-1,t:1,grow:1,dead:0});return c}
@@ -1428,6 +1428,7 @@ function credits(){const c=$("bsCr");c.innerHTML=`<div class="bs-roll"><h4>臺�
   <div class="r">榕樹大神</div><div class="n">校園裡最大的榕樹（警衛室旁）</div>
   <div class="r">植物照片</div><div class="n">溪南國中校園實地拍攝</div>
   <div class="r">學名查證</div><div class="n">《臺灣植物誌》・TaiCOL 臺灣物種名錄</div>
+  <div class="r">配樂（CC0 公眾領域，OpenGameArt.org）</div><div class="n">Town Theme RPG — cynicmusic<br>Epic Boss Battle — Juhani Junkala<br>Wintery Loop — Emma_MA<br>Victory Fanfare Short — cynicmusic</div>
   <div class="r">程式協作</div><div class="n">Claude（Anthropic）</div>
   <div class="r">特別感謝</div><div class="n">每一棵在校園裡安靜長大的樹<br>和每一位停下腳步看看它們的你</div>
   <div class="ims"><img src="kid/front.png" alt="小探險家"><img src="fairy/front.png" alt="祥の植物仙子"></div><h4>謝謝你陪我們走完這趟植物探險！</h4></div><button class="end" id="bsEnd">回到地圖</button>`;
@@ -1560,14 +1561,14 @@ const up=()=>{if(!stroke)return;const s=stroke;stroke=null;gesture(s)};cv.addEve
 $("bsHint").addEventListener("click",e=>{const m=e.target.closest("[data-m]")?.dataset.m;if(!m||S.st!=="slash")return;
   if(m==="shield")return doShield();if(m==="bolt")return doBolt();const b=S.boss;doSlash([{x:b.x-b.s*.4,y:b.y-b.s*.05},{x:b.x+b.s*.4,y:b.y+b.s*.1}],false)});
 document.addEventListener("keydown",e=>{if(!open)return;if(S.st==="ask"&&/^[1-3]$/.test(e.key)){e.preventDefault();answer(+e.key-1)}if(e.key==="Escape"&&!$("bsCr").classList.contains("on"))close()},true);
-$("bsX").onclick=close;$("bsMute").onclick=()=>{mute=!mute;$("bsMute").textContent=mute?"🔇":"🔊";$("bsMute").setAttribute("aria-label",mute?"打開聲音":"關掉聲音")};
+$("bsX").onclick=close;$("bsMute").onclick=()=>{mute=!mute;window.__bgm&&__bgm.setOn(!mute);$("bsMute").textContent=mute?"🔇":"🔊";$("bsMute").setAttribute("aria-label",mute?"打開聲音":"關掉聲音")};
 addEventListener("resize",()=>{if(open)size()});
 
 /* ---- 開關 ---- */
-function start(){if(open)return;open=true;loadArt();fresh();root.hidden=false;document.body.style.overflow="hidden";$("bsModal").classList.remove("on");$("bsCr").classList.remove("on");fx.parts=[];fx.marks=[];fx.bolts=[];
+function start(){if(open)return;open=true;loadArt();document.dispatchEvent(new CustomEvent("xn-scene",{detail:"boss"}));fresh();root.hidden=false;document.body.style.overflow="hidden";$("bsModal").classList.remove("on");$("bsCr").classList.remove("on");fx.parts=[];fx.marks=[];fx.bolts=[];
   S.boss.s=0;size();S.boss.x=S.boss.tx;S.boss.y=S.boss.ty;S.boss.s=S.boss.ts;hud();last=0;raf=requestAnimationFrame(frame);
   setTimeout(()=>{fx.shake=reduce?0:10;burst(W/2,S.boss.y,30,"leaf");talk(L.intro,()=>{S.st="busy";say("g","來吧！");setTimeout(ask,500)})},700)}
-function close(){open=false;cancelAnimationFrame(raf);root.hidden=true;document.body.style.overflow="";if(location.hash==="#boss")history.replaceState(null,"",location.pathname+location.search)}
+function close(){open=false;cancelAnimationFrame(raf);document.dispatchEvent(new CustomEvent("xn-scene",{detail:"map"}));root.hidden=true;document.body.style.overflow="";if(location.hash==="#boss")history.replaceState(null,"",location.pathname+location.search)}
 const chk=()=>{if(location.hash==="#boss")start()};addEventListener("hashchange",chk);chk();
 /* 測試用 */
 window.__bs={get s(){return S},get fx(){return fx},classify,hitbox,faceC};
@@ -1707,5 +1708,37 @@ $t("tsBoss").onclick=()=>{
 }
 </script>
 
+<script>
+/* ===== v26 配樂：依場景切換、淡入淡出（WebAudio GainNode，iPhone 也能淡入淡出）；第一次點畫面或按鍵後才開始播 =====
+   map＝平常（12 月自動換成聖誕曲）、boss＝大神對戰、win＝打贏號角（播一次後回到平常曲）、lose＝對戰音樂轉小
+   曲目皆為 CC0：Town Theme RPG（cynicmusic）、Epic Boss Battle（Juhani Junkala）、Wintery Loop（Emma_MA）、Victory Fanfare Short（cynicmusic） */
+(function(){
+const SRC={map:"music/map.mp3",xmas:"music/xmas.mp3",boss:"music/boss.mp3",win:"music/win.mp3"},VOL={map:.45,xmas:.5,boss:.6,win:.75};
+const dec=()=>!!(window.__xm&&window.__xm.DEC)||new Date().getMonth()===11;
+let on=true;try{on=localStorage.getItem("xinan-music")!=="0"}catch(e){}
+let ac=null,master=null,cur=null,want=location.hash==="#boss"?"boss":"map",started=false;const T={};
+function track(k){if(T[k])return T[k];const a=new Audio(SRC[k]);a.preload="auto";a.loop=k!=="win";a.crossOrigin="anonymous";
+  const g=ac.createGain();g.gain.value=0;ac.createMediaElementSource(a).connect(g);g.connect(master);return T[k]={a,g}}
+function fade(t,to,sec){const n=ac.currentTime;t.g.gain.cancelScheduledValues(n);t.g.gain.setValueAtTime(t.g.gain.value,n);t.g.gain.linearRampToValueAtTime(to,n+sec)}
+function play(k,sec){if(!ac)return;const real=k==="map"&&dec()?"xmas":k;if(cur===real&&k!=="lose"){if(T[cur])fade(T[cur],VOL[cur],1);return}
+  if(k==="lose"){if(cur&&T[cur])fade(T[cur],VOL[cur]*.35,1.2);return}
+  const old=cur?T[cur]:null;cur=real;const t=track(real);
+  if(old){fade(old,0,sec);const oa=old.a;setTimeout(()=>{if(T[cur]!==old)oa.pause()},sec*1000+80)}
+  if(real==="win"){t.a.currentTime=0;t.a.onended=()=>{if(cur==="win")play("map",2.5)}}
+  else if(t.a.paused&&real!=="boss")t.a.currentTime=t.a.currentTime||0;
+  if(real==="boss")t.a.currentTime=0;
+  t.a.play().catch(()=>{});fade(t,VOL[real],sec)}
+function begin(){if(started)return;started=true;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  master=ac.createGain();master.gain.value=on?1:0;master.connect(ac.destination);play(want,1.5)}
+function setOn(v){on=v;try{localStorage.setItem("xinan-music",v?"1":"0")}catch(e){}
+  if(master){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(v?1:0,ac.currentTime,.15)}
+  const b=document.getElementById("bgmBtn");if(b){b.textContent=v?"🎵":"🔇";b.setAttribute("aria-label",v?"關掉配樂":"打開配樂");b.style.opacity=v?1:.6}}
+["pointerdown","keydown"].forEach(e=>addEventListener(e,()=>{begin();if(ac&&ac.state==="suspended")ac.resume()},{capture:true}));
+document.addEventListener("xn-scene",e=>{const k=e.detail;if(k!=="lose")want=k==="win"?"map":k;if(started)play(k,k==="boss"?1.2:k==="win"?.4:2)});
+document.addEventListener("visibilitychange",()=>{if(!ac)return;document.hidden?ac.suspend():ac.resume()});
+const b=document.getElementById("bgmBtn");if(b)b.onclick=()=>setOn(!on);setOn(on);
+window.__bgm={setOn,play,get cur(){return cur},get on(){return on}};
+})();
+</script>
 </body>
 </html>

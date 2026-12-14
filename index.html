@@ -226,6 +226,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card p{margin:8px 0}
 .story{background:light-dark(#fff6d6,#2a3b24);border-radius:12px;padding:10px 12px;font-size:15px}
 .warn{font-size:14px;color:light-dark(#8a3b00,#ffc58a);margin-top:8px}
+.flwcr{margin:12px 0 0;font-size:13px;color:var(--soft)}.flwcr summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.flwcr p{margin:6px 0}.flwcr ul{margin:0;padding-left:18px;columns:2 260px}.flwcr li{break-inside:avoid;margin:2px 0}
+.flw{margin:10px 0 4px;border-radius:14px;overflow:hidden;background:light-dark(#fff6fa,#3a2633);border:1px solid light-dark(#f3d3e2,#5b3a4b)}
+.flw img{display:block;width:100%;max-height:260px;object-fit:cover}
+.flw figcaption{padding:6px 10px 8px;font-size:15px}.flw figcaption b{display:block;font-weight:600}.flw small{display:block;font-size:11.5px;color:var(--soft);line-height:1.4}
+.bc.on.ph{background-size:cover;background-position:center;color:#fff;text-shadow:0 1px 3px #000}
 .gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px -4px 0;padding:2px 4px 8px}
 .gal button{flex:none;width:132px;height:132px;padding:0;border:0;border-radius:12px;overflow:hidden;scroll-snap-align:start;background:light-dark(#e6efe9,#21494f);position:relative}
 .gal img{width:100%;height:100%;object-fit:cover;display:block;color:transparent;font-size:0}
@@ -304,6 +309,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <section class="list">
   <h2>23 個植物點</h2>
   <div class="chips" id="chips"></div>
+  <details class="flwcr" id="flwCr"><summary>🌸 花朵照片說明與授權</summary>
+  <p>本地圖的植物照片均為溪南國中校園實地拍攝。因拍攝期間多數植物並非花季，部分植物卡另附「花朵參考照片」，取自維基共享資源（Wikimedia Commons）的公開授權作品，經裁切後使用，並非本校拍攝。感謝以下攝影者：</p>
+  <ul id="flwList"></ul></details>
 </section>
 <style>.foot{max-width:1500px;margin:0 auto;padding:18px max(3vw,14px) 28px;border-top:1px solid var(--line);color:var(--soft);font-size:13px;text-align:center}</style>
 <footer class="foot">臺中市立溪南國中　校園植物地圖　·　設計製作：陳柏宇　·　2026</footer>
@@ -422,14 +430,14 @@ const o0=pr(0,0),ex=pr(1,0),ey=pr(0,1);
 const m=[ex[0]-o0[0],ey[0]-o0[0],ex[1]-o0[1],ey[1]-o0[1]],det=m[0]*m[3]-m[1]*m[2];
 const unpr=(u,v)=>{u-=o0[0];v-=o0[1];return[(m[3]*u-m[1]*v)/det,(-m[2]*u+m[0]*v)/det]};
 /* 校園範圍（插畫像素）：Chris 2026-12-05 用調整模式自己拉的；原依 2026-12-04 在衛星圖上圈的紅框描出；框外淡化、不能走 */
-let CAMPUS=[[128,178],[200,135],[300,95],[430,72],[520,60],[600,45],[660,47],[705,115],[765,198],[815,288],[855,378],[885,438],[905,496],[835,476],[760,462],[716,470],[560,490],[474,502],[413,527],[390,540],[340,532],[312,519],[250,494],[162,459],[120,431],[240,392],[219,345],[68,399],[56,372],[106,351],[124,330],[113,262]];
+let CAMPUS=[[146,193],[219,155],[304,125],[432,87],[519,78],[600,45],[660,47],[699,118],[751,209],[797,301],[844,389],[853,428],[839,434],[808,441],[762,451],[716,462],[560,490],[475,512],[420,531],[390,540],[340,532],[312,519],[250,494],[162,459],[95,413],[237,367],[212,346],[65,395],[57,367],[106,351],[124,330],[113,262]];
 let CAMPUS_S=CAMPUS.map(p=>unpr(p[0],p[1]));
 /* 框內但不能走進去的建築（插畫像素）：車棚、龍柏大道北側與西南角的房子 */
 const NOWALK=[[[130,195],[180,172],[198,190],[196,232],[150,245],[130,228]],[[100,250],[150,235],[188,262],[188,318],[140,330],[100,305]],[[200,445],[245,430],[250,480],[205,490]],[[240,420],[285,412],[292,470],[248,482]]].map(a=>a.map(p=>unpr(p[0],p[1])));
 /* 地標與最大榕樹（插畫像素）；Chris 在「調整」模式拖過的位置存在 localStorage，並可複製給 Claude 寫回 */
 const CAMPUS0=JSON.parse(JSON.stringify(CAMPUS));
-let LM=[["車棚",162,200],["警衛室",214,348],["龍柏大道",118,352],["南棟教學大樓",486,476],["綜合大樓",420,232]];
-let BAN=[211,289];const LM0=JSON.parse(JSON.stringify(LM)),BAN0=[...BAN];
+let LM=[["車棚",162,200],["警衛室",214,316],["龍柏大道",118,352],["南棟教學大樓",486,476],["綜合大樓",420,232]];
+let BAN=[196,278];  /* 12/14 Chris 調整模式座標 */const LM0=JSON.parse(JSON.stringify(LM)),BAN0=[...BAN];
 let EDIT=null;try{EDIT=JSON.parse(localStorage.getItem("xinan-edit")||"null")}catch(e){}
 if(EDIT){if(EDIT.campus)CAMPUS=EDIT.campus;if(EDIT.ban)BAN=EDIT.ban;if(EDIT.lm)EDIT.lm.forEach(([n,x,y])=>{const o=LM.find(q=>q[0]===n);if(o){o[1]=x;o[2]=y}});CAMPUS_S=CAMPUS.map(p=>unpr(p[0],p[1]))}
 const pts=a=>a.map(p=>pr(p[0],p[1]).map(n=>n.toFixed(1)).join(",")).join(" ");
@@ -688,6 +696,12 @@ function marks(sel){
   P.forEach(p=>{const g=$("t"+p.id);g.classList.toggle("got",got.has(p.id));g.classList.toggle("sel",p.id===sel)});
   chips.innerHTML=P.map(p=>`<button class="chip${got.has(p.id)?" got":""}" data-go="${p.id}" aria-current="${p.id===sel}">${p.id} ${p.name}${got.has(p.id)?" ✓":""}</button>`).join("");
 }
+/* v27 花的參考照片（維基共享資源開放授權，非本校拍攝；已下載並裁成 720×540 花朵特寫放在 photos/flw/）：[網址, 說明, 攝影者, 授權, 原始頁面] */
+const FLW={"P03": ["photos/flw/P03.jpg", "樟樹的小花（黃綠色，很香）", "John Robert McPherson", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Cinnamomum_camphora_flowers,_Downfall_Creek_Parkland_Wavell_Heights_07.jpg"], "P05": ["photos/flw/P05.jpg", "臺灣欒樹開黃花、結粉紅色蒴果", "Forest & Kim Starr", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Starr_060912-8825_Koelreuteria_elegans_subsp._formosana.jpg"], "P06": ["photos/flw/P06.jpg", "七里香的白花", "Vijayanrajapuram", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Murraya_paniculata_flower_captured_by_Vijayanrajapuram.jpg"], "P07": ["photos/flw/P07.jpg", "構樹的紅色果實（雌花球長大後的樣子）", "佚名", "公眾領域", "https://commons.wikimedia.org/wiki/File:Broussonetia_papyrifera-fruits.jpg"], "P08": ["photos/flw/P08.jpg", "梅花", "Chihiro H", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Prunus_Mume_月影_(140123227).jpeg"], "P09": ["photos/flw/P09.jpg", "西印度櫻桃的粉紅小花", "Yercaud-elango", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Malpighia_emarginata-2-NRI_Layout-bengaluru-India.jpg"], "P10": ["photos/flw/P10.jpg", "鳳凰木的紅花", "Vengolis", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Delonix_regia_09284.jpg"], "P11": ["photos/flw/P11.jpg", "海南山菜豆的白色喇叭花", "阿橋 HQ", "CC BY-SA 2.0", "https://commons.wikimedia.org/wiki/File:海南菜豆樹_Radermachera_hainanensis_-香港青衣海濱公園_Tsing_Yi_Promenade,_Hong_Kong-_(41834090805).jpg"], "P12": ["photos/flw/P12.jpg", "大葉欖仁的花穗（小白花）", "Tournasol7", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Terminalia_catappa_near_Calibishie_(2).jpg"], "P13": ["photos/flw/P13.jpg", "山櫻花", "Gió Đông", "公眾領域", "https://commons.wikimedia.org/wiki/File:Prunus_campanulata_01.jpg"], "P14": ["photos/flw/P14.jpg", "阿勃勒的黃花", "Lokeswaran Kaliyappan", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Cassia_fistula_flower_twig.jpg"], "P16": ["photos/flw/P16.jpg", "澳洲茶樹的白色瓶刷花", "Steffen Bauer SaatPilot", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Melaleuca_alternifolia_(tea_tree),_flowers_(SaatPilot).jpg"], "P17": ["photos/flw/P17.jpg", "桂花的小黃花", "A16898", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Osmanthus_fragrans_Db100016.JPG"], "P18": ["photos/flw/P18.jpg", "仙丹花", "Dinkun Chen", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Ixora_chinensis_(Chinese_ixora)_(15).jpg"], "P19": ["photos/flw/P19.jpg", "金露花的紫花", "Jules Verne Times Two", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Skyflower_(Duranta_erecta),_Jardim_da_Fundação_Calouste_Gulbenkian,_Lisbon,_Portugal_julesvernex2.jpg"], "P20": ["photos/flw/P20.jpg", "苦楝的淡紫色花", "YuriNikolai", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Melia_azedarach_from_the_Capão_da_Imbuia_3.jpg"], "P21": ["photos/flw/P21.jpg", "大花咸豐草的白花", "Dinkun Chen", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Bidens_pilosa_var._radiata_in_China_(2).jpg"]};
+const flwBox=p=>{const f=FLW[p.id];if(!f)return"";return`<figure class="flw"><a href="${f[4]}" target="_blank" rel="noopener"><img src="${f[0]}" alt="${f[1]}（參考照片）" loading="lazy" referrerpolicy="no-referrer"></a><figcaption><b>🌸 ${f[1]}</b><small>花季參考照片（公開授權，非本校拍攝）・攝影：${f[2]}・<a href="#flwCr" class="flwgo">授權說明</a></small></figcaption></figure>`};
+addEventListener("DOMContentLoaded",()=>{const ul=document.getElementById("flwList");if(!ul)return;
+  ul.innerHTML=Object.entries(FLW).map(([k,f])=>`<li>${k} ${f[1]}：${f[2]}，${f[3]}，<a href="${f[4]}" target="_blank" rel="noopener">原始照片</a></li>`).join("")});
+document.addEventListener("click",e=>{if(e.target.closest(".flwgo")){const d=document.getElementById("flwCr");if(d)d.open=true}});
 const src=n=>`photos/IMG_${n}.jpg`,tsrc=n=>`photos/t/IMG_${n}.jpg`;
 function speak(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";u.rate=.95;s.speak(u)}catch(e){}}
 let cur=null;
@@ -699,6 +713,7 @@ function open(id){
   card.innerHTML=`<div class="no">${p.id}</div><h2>${p.name}</h2>${p.sci?`<div class="sci"><i>${p.sci}</i>　${p.fam}　<span class="st">${p.stat}</span></div>`:""}
    <div class="gal" id="gal">${p.ph.map((n,i)=>`<button data-i="${i}" aria-label="看大圖 IMG_${n}"><img src="${tsrc(n)}" alt="${p.name} 照片 IMG_${n}" loading="lazy"><span class="miss" hidden>IMG_${n}<br>照片待上傳</span></button>`).join("")}</div>
    <div class="galnote">共 ${p.ph.length} 張照片，點照片看大圖</div>
+   ${flwBox(p)}
    <div class="treesay"><b>${p.name.replace(/（.*）|＋.*/g,"")}說：</b>${p.hi}</div>
    <p>${p.intro}</p>
    <div class="facts"><span>季節：${sTxt(p)}</span></div>
@@ -1134,7 +1149,7 @@ eggPanel();drawEggs();chkHash();
 
 /* ---- 圖鑑 ---- */
 function book(){
-  $("bookBody").innerHTML=`<h3>植物卡 ${got.size} / 23</h3><div class="bk">${P.map(p=>`<button class="bc${got.has(p.id)?" on":""}" data-go="${p.id}"><span class="bn">${p.id}</span><span class="bt">${got.has(p.id)?p.name.replace(/（.*）/,""):"？？？"}</span></button>`).join("")}</div>
+  $("bookBody").innerHTML=`<h3>植物卡 ${got.size} / 23</h3><div class="bk">${P.map(p=>`<button class="bc${got.has(p.id)?" on ph":""}" data-go="${p.id}"${got.has(p.id)?` style="background-image:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.55)),url('${FLW[p.id]?FLW[p.id][0]:tsrc(p.ph[0])}')"`:""}><span class="bn">${p.id}</span><span class="bt">${got.has(p.id)?p.name.replace(/（.*）/,""):"？？？"}</span></button>`).join("")}</div>
   <h3>徽章 ${badges.size} / ${Object.keys(BD).length}</h3><div class="bg">${Object.entries(BD).map(([k,v])=>`<div class="bb${badges.has(k)?" on":""}"><b>${v[0]}</b><span>${v[1]}</span></div>`).join("")}</div>`;
   $("book").classList.add("on");$("bookClose").focus()}
 $("bookBtn").onclick=book;$("bookClose").onclick=()=>$("book").classList.remove("on");
@@ -1429,6 +1444,7 @@ function credits(){const c=$("bsCr");c.innerHTML=`<div class="bs-roll"><h4>臺�
   <div class="r">植物照片</div><div class="n">溪南國中校園實地拍攝</div>
   <div class="r">學名查證</div><div class="n">《臺灣植物誌》・TaiCOL 臺灣物種名錄</div>
   <div class="r">配樂（CC0 公眾領域，OpenGameArt.org）</div><div class="n">Town Theme RPG — cynicmusic<br>Epic Boss Battle — Juhani Junkala<br>Wintery Loop — Emma_MA<br>Victory Fanfare Short — cynicmusic</div>
+  <div class="r">花的參考照片</div><div class="n">維基共享資源（Wikimedia Commons）各攝影者<br>CC BY／CC BY-SA／公眾領域，作者與授權標示在每張植物卡</div>
   <div class="r">程式協作</div><div class="n">Claude（Anthropic）</div>
   <div class="r">特別感謝</div><div class="n">每一棵在校園裡安靜長大的樹<br>和每一位停下腳步看看它們的你</div>
   <div class="ims"><img src="kid/front.png" alt="小探險家"><img src="fairy/front.png" alt="祥の植物仙子"></div><h4>謝謝你陪我們走完這趟植物探險！</h4></div><button class="end" id="bsEnd">回到地圖</button>`;

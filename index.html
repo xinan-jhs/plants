@@ -1744,12 +1744,18 @@ function play(k,sec){if(!ac)return;const real=k==="map"&&dec()?"xmas":k;if(cur==
   else if(t.a.paused&&real!=="boss")t.a.currentTime=t.a.currentTime||0;
   if(real==="boss")t.a.currentTime=0;
   t.a.play().catch(()=>{});fade(t,VOL[real],sec)}
-function begin(){if(started)return;started=true;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
-  master=ac.createGain();master.gain.value=on?1:0;master.connect(ac.destination);play(want,1.5)}
+function begin(){if(started)return;started=true;
+  /* iPhone：設成「播放」類型，靜音開關切到靜音時配樂照樣會出聲（Safari 16.4 起支援） */
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  master=ac.createGain();master.gain.value=on?1:0;master.connect(ac.destination);
+  /* iPhone 只允許在使用者點擊當下播放：先把每首都「解鎖」（播一下立刻暫停），之後換場景才能自動切歌 */
+  Object.keys(SRC).forEach(k=>{const t=track(k);const pr=t.a.play();if(pr&&pr.then)pr.then(()=>{if(cur!==k)t.a.pause()}).catch(()=>{});else if(cur!==k)t.a.pause()});
+  ac.resume&&ac.resume();play(want,1.5)}
 function setOn(v){on=v;try{localStorage.setItem("xinan-music",v?"1":"0")}catch(e){}
   if(master){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(v?1:0,ac.currentTime,.15)}
   const b=document.getElementById("bgmBtn");if(b){b.textContent=v?"🎵":"🔇";b.setAttribute("aria-label",v?"關掉配樂":"打開配樂");b.style.opacity=v?1:.6}}
-["pointerdown","keydown"].forEach(e=>addEventListener(e,()=>{begin();if(ac&&ac.state==="suspended")ac.resume()},{capture:true}));
+["pointerdown","touchend","click","keydown"].forEach(e=>addEventListener(e,()=>{begin();if(ac&&ac.state!=="running")ac.resume();const t=cur&&T[cur];if(t&&t.a.paused&&on)t.a.play().catch(()=>{})},{capture:true,passive:true}));
 document.addEventListener("xn-scene",e=>{const k=e.detail;if(k!=="lose")want=k==="win"?"map":k;if(started)play(k,k==="boss"?1.2:k==="win"?.4:2)});
 document.addEventListener("visibilitychange",()=>{if(!ac)return;document.hidden?ac.suspend():ac.resume()});
 const b=document.getElementById("bgmBtn");if(b)b.onclick=()=>setOn(!on);setOn(on);
